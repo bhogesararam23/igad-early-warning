@@ -12,6 +12,8 @@ The running system is offline. It reads climate, river-discharge, and boundary f
 - Writes plain-language alerts from the assessment itself
 - Shows a regional map, location time series, and the open-data methodology
 
+The risk class comes from the vendored observations and the published method. Alert text only explains that result.
+
 ## Quick start
 
 Python 3.12+ and Node.js 20+ are enough. PostgreSQL and Docker are optional leftovers from the first prototype and are no longer required.
@@ -68,6 +70,10 @@ python -m pytest
 - Natural Earth 1:110m country boundaries
 
 Citations and licence notes are in `data/catalog/sources.json` and `docs/data.md`.
+
+## Limits
+
+This is a monitoring and watch system built from open reanalysis and a global hydrological model. It does not replace national meteorological services, river gauges, or official warnings.
 
 ## License
 

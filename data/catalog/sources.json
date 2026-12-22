@@ -1,0 +1,31 @@
+{
+  "runtime_policy": "The application reads only files stored in this repository. Download scripts may contact public open-data services when a maintainer chooses to refresh the archive.",
+  "climatology_period": {"start": "1994-01-01", "end": "2023-12-31"},
+  "observation_period": {"start": "1994-01-01", "end": "2026-12-15"},
+  "sources": [
+    {
+      "id": "open-meteo-era5",
+      "name": "Open-Meteo Historical Weather API, ERA5 / ERA5-Land blend",
+      "url": "https://open-meteo.com/en/docs/historical-weather-api",
+      "license": "Open-Meteo data is free for non-commercial use; underlying ERA5 is Copernicus Climate Change Service information",
+      "variables": ["precipitation_sum", "rain_sum", "precipitation_hours", "temperature_2m_max", "temperature_2m_min", "et0_fao_evapotranspiration"],
+      "citation": "Zippenfenig, P. (2023). Open-Meteo.com Weather API. Hersbach et al. (2023). ERA5 hourly data on single levels from 1940 to present. Copernicus Climate Change Service."
+    },
+    {
+      "id": "open-meteo-glofas",
+      "name": "Open-Meteo Flood API, GloFAS v4 river discharge",
+      "url": "https://open-meteo.com/en/docs/flood-api",
+      "license": "Open-Meteo data is free for non-commercial use; GloFAS is Copernicus Emergency Management Service information",
+      "variables": ["river_discharge"],
+      "citation": "Open-Meteo Flood API. GloFAS river discharge, Copernicus Emergency Management Service."
+    },
+    {
+      "id": "natural-earth",
+      "name": "Natural Earth 1:110m Admin 0 Countries",
+      "url": "https://www.naturalearthdata.com/",
+      "license": "Public domain",
+      "variables": ["country polygons"],
+      "citation": "Natural Earth. Free vector and raster map data."
+    }
+  ]
+}
