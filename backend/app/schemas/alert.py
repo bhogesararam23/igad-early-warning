@@ -1,23 +1,16 @@
-from pydantic import BaseModel
 from datetime import datetime
 from typing import Any
 
+from pydantic import BaseModel, ConfigDict
 
-class AlertBase(BaseModel):
-    location_id: int
+
+class Alert(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    location_id: str
     hazard_type: str
     risk_level: str
     generated_message: str
     raw_context: Any
-
-
-class AlertCreate(AlertBase):
-    pass
-
-
-class Alert(AlertBase):
-    id: int
     created_at: datetime
-
-    class Config:
-        from_attributes = True

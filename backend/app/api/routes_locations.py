@@ -1,43 +1,48 @@
 from typing import List
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.location import Location
-from app.schemas.location import Location as LocationSchema, LocationCreate
+from app.data.store import load_analysis
 from app.db.session import get_db
+from app.models.location import Location
+from app.schemas.location import Location as LocationSchema
+from app.services.assessment import latest_assessment
 
 router = APIRouter(prefix="/locations", tags=["locations"])
 
 
 @router.get("", response_model=List[LocationSchema])
 async def list_locations(db: AsyncSession = Depends(get_db)):
-    """List all locations."""
-    result = await db.execute(select(Location))
+    result = await db.execute(select(Location).order_by(Location.country, Location.name))
     return result.scalars().all()
 
 
-@router.post("", response_model=LocationSchema, status_code=201)
-async def create_location(
-    location: LocationCreate,
-    db: AsyncSession = Depends(get_db)
-):
-    """Create a new location."""
-    db_location = Location(**location.model_dump())
-    db.add(db_location)
-    await db.commit()
-    await db.refresh(db_location)
-    return db_location
-
-
 @router.get("/{location_id}", response_model=LocationSchema)
-async def get_location(
-    location_id: int,
-    db: AsyncSession = Depends(get_db)
-):
-    """Get a location by ID."""
-    result = await db.execute(select(Location).where(Location.id == location_id))
-    location = result.scalar_one_or_none()
+async def get_location(location_id: str, db: AsyncSession = Depends(get_db)):
+    location = await db.get(Location, location_id)
     if not location:
         raise HTTPException(status_code=404, detail="Location not found")
     return location
+
+
+@router.get("/{location_id}/analysis")
+async def get_location_analysis(location_id: str, db: AsyncSession = Depends(get_db)):
+    location = await db.get(Location, location_id)
+    if not location:
+        raise HTTPException(status_code=404, detail="Location not found")
+    try:
+        analysis = load_analysis(location_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    assessment = await latest_assessment(db, location_id)
+    return {
+        "location": LocationSchema.model_validate(location),
+        "latest": analysis["latest"],
+        "climatology": analysis["climatology"],
+        "monthly": analysis["monthly"][-36:],
+        "spi": analysis["spi"][-36:],
+        "daily_recent": analysis["daily_recent"],
+        "assessment": assessment,
+    }

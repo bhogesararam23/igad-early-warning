@@ -1,19 +1,22 @@
-from pydantic_settings import BaseSettings
 from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT = Path(__file__).resolve().parents[2]
+BACKEND_ROOT = Path(__file__).resolve().parents[1]
 
 
 class Settings(BaseSettings):
-    DATABASE_URL: str
-    GEMINI_API_KEY: str
-    GEMINI_MODEL: str = "gemini-2.5-flash"
-    OPEN_METEO_BASE_URL: str
-    GLOFAS_API_KEY: str | None = None
-    ENVIRONMENT: str = "dev"
-    THRESHOLDS_CONFIG_PATH: Path = Path(__file__).parent.parent / "config" / "thresholds.yaml"
+    model_config = SettingsConfigDict(env_file=str(BACKEND_ROOT / ".env"), env_file_encoding="utf-8", extra="ignore")
 
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
+    DATABASE_URL: str = f"sqlite+aiosqlite:///{(ROOT / 'data' / 'igad.db').as_posix()}"
+    ENVIRONMENT: str = "dev"
+    DATA_DIR: Path = ROOT / "data"
+    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
 
 
 settings = Settings()
