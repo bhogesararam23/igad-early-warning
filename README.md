@@ -66,6 +66,7 @@ python -m pytest
 ## Data sources
 
 - Open-Meteo Historical Weather API, based on ERA5 / ERA5-Land
+- NASA POWER daily precipitation and temperature
 - Open-Meteo Flood API, based on GloFAS river discharge
 - Natural Earth 1:110m country boundaries
 

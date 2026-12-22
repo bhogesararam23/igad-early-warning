@@ -10,7 +10,7 @@ Files: `data/raw/climate/<location-id>.csv.gz`
 
 Columns: `date`, `precipitation_sum`, `rain_sum`, `precipitation_hours`, `temperature_2m_max`, `temperature_2m_min`, `et0_fao_evapotranspiration`
 
-Source: Open-Meteo Historical Weather API, ERA5 family. Period starts in 1994 so the climatology has thirty years before the recent assessment window.
+Source: Open-Meteo Historical Weather API (ERA5 family) for the first archived sites, and NASA POWER daily agroclimatology for the remaining sites after the Open-Meteo archive rate limit was reached. Both products are open. Period starts in 1994 so the climatology has thirty years before the recent assessment window.
 
 ## River discharge
 
@@ -18,7 +18,7 @@ Files: `data/raw/discharge/<location-id>.csv.gz`
 
 Columns: `date`, `river_discharge`
 
-Source: Open-Meteo Flood API, GloFAS v4. Discharge is stored only for sites where a nearby channel returns a meaningful series. Settlement coordinates are not always on the model river, so the download step can snap by 0.1°.
+Source: Open-Meteo Flood API, GloFAS v4. Discharge is stored only for sites where a nearby channel returns a meaningful series. Settlement coordinates are not always on the model river, so the catalog stores a river coordinate chosen near the channel.
 
 ## Boundaries
 

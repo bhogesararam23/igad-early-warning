@@ -1,16 +1,17 @@
-import React from 'react';
-
 const riskStyles = {
-  low: 'bg-green-100 text-green-800',
-  moderate: 'bg-yellow-100 text-yellow-800',
-  high: 'bg-red-100 text-red-800',
+  low: 'bg-emerald-100 text-emerald-900',
+  moderate: 'bg-amber-100 text-amber-900',
+  high: 'bg-orange-200 text-orange-950',
+  extreme: 'bg-red-200 text-red-950',
+  unknown: 'bg-stone-200 text-stone-700',
 };
 
-export default function RiskBadge({ riskLevel }) {
-  const style = riskStyles[riskLevel.toLowerCase()] || riskStyles.low;
+export default function RiskBadge({ riskLevel, label }) {
+  const level = (riskLevel || 'unknown').toLowerCase();
+  const style = riskStyles[level] || riskStyles.unknown;
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${style}`}>
-      {riskLevel.charAt(0).toUpperCase() + riskLevel.slice(1)} Risk
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wide ${style}`}>
+      {label ? `${label}: ` : ''}{level}
     </span>
   );
 }

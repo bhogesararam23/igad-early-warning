@@ -1,8 +1,7 @@
-const API_BASE_URL = 'http://localhost:8000';
+const API_BASE_URL = '/api';
 
 export async function fetchApi(endpoint, options = {}) {
-  const url = `${API_BASE_URL}${endpoint}`;
-  const response = await fetch(url, {
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
     headers: {
       'Content-Type': 'application/json',
       ...options.headers,
@@ -10,25 +9,36 @@ export async function fetchApi(endpoint, options = {}) {
     ...options,
   });
   if (!response.ok) {
-    throw new Error(`API Error: ${response.statusText}`);
+    const detail = await response.text();
+    throw new Error(detail || `API Error: ${response.statusText}`);
   }
   return response.json();
 }
 
-export async function getLocations() {
+export function getHealth() {
+  return fetchApi('/health');
+}
+
+export function getOverview() {
+  return fetchApi('/overview');
+}
+
+export function getCountries() {
+  return fetchApi('/geo/countries');
+}
+
+export function getSources() {
+  return fetchApi('/sources');
+}
+
+export function getLocations() {
   return fetchApi('/locations');
 }
 
-export async function getLatestHazard(locationId, hazardType) {
-  return fetchApi(`/locations/${locationId}/hazards/${hazardType}/latest`);
+export function getLocationAnalysis(locationId) {
+  return fetchApi(`/locations/${locationId}/analysis`);
 }
 
-export async function getAlerts(locationId) {
-  return fetchApi(`/locations/${locationId}/alerts`);
-}
-
-export async function triggerRefresh(locationId, hazardType) {
-  return fetchApi(`/locations/${locationId}/hazards/${hazardType}/refresh`, {
-    method: 'POST',
-  });
+export function getAlerts(locationId) {
+  return locationId ? fetchApi(`/locations/${locationId}/alerts`) : fetchApi('/alerts');
 }
