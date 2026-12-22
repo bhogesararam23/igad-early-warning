@@ -32,7 +32,7 @@ cd frontend
 npm run dev
 ```
 
-Open `http://localhost:5173`. The Vite dev server proxies `/api` to the local FastAPI process.
+Clone from `https://github.com/bhogesararam23/igad-early-warning.git`. Open `http://localhost:5173`. The Vite dev server proxies `/api` to the local FastAPI process.
 
 ## Repository layout
 
