@@ -36,6 +36,7 @@ frontend/dist/
 *.sqlite
 *.sqlite3
 data/igad.db
+data/test_igad.db
 .pytest_cache/
 .coverage
 htmlcov/

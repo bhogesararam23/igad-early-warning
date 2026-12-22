@@ -1,0 +1,403 @@
+{
+  "generated_on": "2026-12-22",
+  "climate_source": "open-meteo-era5 where already archived, otherwise nasa-power",
+  "discharge_source": "open-meteo-glofas",
+  "locations": {
+    "dj-djibouti": {
+      "climate": {
+        "cached": true,
+        "source": "existing-archive"
+      },
+      "discharge": null
+    },
+    "dj-ali-sabieh": {
+      "climate": {
+        "cached": true,
+        "source": "existing-archive"
+      },
+      "discharge": null
+    },
+    "er-asmara": {
+      "climate": {
+        "cached": true,
+        "source": "existing-archive"
+      },
+      "discharge": null
+    },
+    "er-massawa": {
+      "climate": {
+        "cached": true,
+        "source": "existing-archive"
+      },
+      "discharge": null
+    },
+    "et-addis-ababa": {
+      "climate": {
+        "cached": true,
+        "source": "existing-archive"
+      },
+      "discharge": null
+    },
+    "et-dire-dawa": {
+      "climate": {
+        "cached": true,
+        "source": "existing-archive"
+      },
+      "discharge": null
+    },
+    "et-jijiga": {
+      "climate": {
+        "cached": true,
+        "source": "existing-archive"
+      },
+      "discharge": null
+    },
+    "et-gode": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": {
+        "grid_latitude": 5.925003,
+        "grid_longitude": 43.575012,
+        "river_name": "Shebelle",
+        "records": 10941,
+        "valid_records": 10941,
+        "start": "1997-01-01",
+        "end": "2026-12-15"
+      }
+    },
+    "et-semera": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": {
+        "grid_latitude": 11.525002,
+        "grid_longitude": 41.175003,
+        "river_name": "Awash",
+        "records": 10941,
+        "valid_records": 10941,
+        "start": "1997-01-01",
+        "end": "2026-12-15"
+      }
+    },
+    "et-gambela": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": {
+        "grid_latitude": 8.275002,
+        "grid_longitude": 34.575012,
+        "river_name": "Baro",
+        "records": 10941,
+        "valid_records": 10941,
+        "start": "1997-01-01",
+        "end": "2026-12-15"
+      }
+    },
+    "ke-nairobi": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": null
+    },
+    "ke-garissa": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": {
+        "grid_latitude": -0.57499695,
+        "grid_longitude": 39.625015,
+        "river_name": "Tana",
+        "records": 10941,
+        "valid_records": 10941,
+        "start": "1997-01-01",
+        "end": "2026-12-15"
+      }
+    },
+    "ke-lodwar": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": {
+        "grid_latitude": 3.1250038,
+        "grid_longitude": 35.575012,
+        "river_name": "Turkwel",
+        "records": 10941,
+        "valid_records": 10941,
+        "start": "1997-01-01",
+        "end": "2026-12-15"
+      }
+    },
+    "ke-mandera": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": {
+        "grid_latitude": 3.925003,
+        "grid_longitude": 41.875015,
+        "river_name": "Dawa",
+        "records": 10941,
+        "valid_records": 10941,
+        "start": "1997-01-01",
+        "end": "2026-12-15"
+      }
+    },
+    "ke-wajir": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": null
+    },
+    "ke-kisumu": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": null
+    },
+    "so-mogadishu": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": null
+    },
+    "so-baidoa": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": null
+    },
+    "so-beledweyne": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": {
+        "grid_latitude": 4.5250015,
+        "grid_longitude": 45.225006,
+        "river_name": "Shebelle",
+        "records": 10941,
+        "valid_records": 10941,
+        "start": "1997-01-01",
+        "end": "2026-12-15"
+      }
+    },
+    "so-galkayo": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": null
+    },
+    "so-hargeisa": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": null
+    },
+    "so-kismayo": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": {
+        "grid_latitude": 0.07500076,
+        "grid_longitude": 42.575012,
+        "river_name": "Jubba",
+        "records": 10941,
+        "valid_records": 10941,
+        "start": "1997-01-01",
+        "end": "2026-12-15"
+      }
+    },
+    "ss-juba": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": {
+        "grid_latitude": 4.875,
+        "grid_longitude": 31.575012,
+        "river_name": "White Nile",
+        "records": 10941,
+        "valid_records": 10941,
+        "start": "1997-01-01",
+        "end": "2026-12-15"
+      }
+    },
+    "ss-malakal": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": {
+        "grid_latitude": 9.525002,
+        "grid_longitude": 31.575012,
+        "river_name": "White Nile",
+        "records": 10941,
+        "valid_records": 10941,
+        "start": "1997-01-01",
+        "end": "2026-12-15"
+      }
+    },
+    "ss-wau": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": {
+        "grid_latitude": 7.725006,
+        "grid_longitude": 27.975006,
+        "river_name": "Jur",
+        "records": 10941,
+        "valid_records": 10941,
+        "start": "1997-01-01",
+        "end": "2026-12-15"
+      }
+    },
+    "sd-khartoum": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": {
+        "grid_latitude": 15.725006,
+        "grid_longitude": 32.475006,
+        "river_name": "Nile",
+        "records": 10941,
+        "valid_records": 10941,
+        "start": "1997-01-01",
+        "end": "2026-12-15"
+      }
+    },
+    "sd-kassala": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": {
+        "grid_latitude": 15.425003,
+        "grid_longitude": 36.325012,
+        "river_name": "Gash",
+        "records": 10941,
+        "valid_records": 10941,
+        "start": "1997-01-01",
+        "end": "2026-12-15"
+      }
+    },
+    "sd-el-fasher": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": null
+    },
+    "sd-nyala": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": null
+    },
+    "sd-port-sudan": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": null
+    },
+    "ug-kampala": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": null
+    },
+    "ug-moroto": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": null
+    },
+    "ug-gulu": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": null
+    },
+    "ug-mbale": {
+      "climate": {
+        "source": "nasa-power",
+        "records": 12037,
+        "start": "1994-01-01",
+        "end": "2026-12-15"
+      },
+      "discharge": null
+    }
+  }
+}

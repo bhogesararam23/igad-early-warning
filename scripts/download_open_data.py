@@ -14,16 +14,17 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG_PATH = ROOT / "data" / "catalog" / "locations.json"
 CLIMATE_DIR = ROOT / "data" / "raw" / "climate"
 DISCHARGE_DIR = ROOT / "data" / "raw" / "discharge"
-START_YEAR = 1994
+START_DATE = "19940101"
+END_DATE = "20261215"
 DISCHARGE_START_YEAR = 1997
-END_DATE = "2026-12-15"
+DISCHARGE_END = "2026-12-15"
 CHUNK_YEARS = 5
 CLIMATE_VARS = [
     "precipitation_sum",
@@ -34,14 +35,15 @@ CLIMATE_VARS = [
     "et0_fao_evapotranspiration",
 ]
 USER_AGENT = "igad-early-warning/1.0 (open-data archive; offline early warning)"
-PAUSE_SECONDS = 4.0
+PAUSE_SECONDS = 1.2
+POWER_FILL = -999.0
 
 
 def log(message: str) -> None:
     print(message, flush=True)
 
 
-def fetch_json(url: str, retries: int = 10):
+def fetch_json(url: str, retries: int = 8):
     last_error: Exception | None = None
     for attempt in range(retries):
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
@@ -52,12 +54,12 @@ def fetch_json(url: str, retries: int = 10):
             return payload
         except urllib.error.HTTPError as exc:
             last_error = exc
-            wait = 20 * (attempt + 1) if exc.code == 429 else 3 * (attempt + 1)
+            wait = 15 * (attempt + 1) if exc.code == 429 else 3 * (attempt + 1)
             log(f"HTTP {exc.code}; waiting {wait}s")
             time.sleep(wait)
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
             last_error = exc
-            wait = 5 * (attempt + 1)
+            wait = 4 * (attempt + 1)
             log(f"Retry after error: {exc}; waiting {wait}s")
             time.sleep(wait)
     raise RuntimeError(f"Failed to fetch {url}: {last_error}")
@@ -69,6 +71,58 @@ def write_csv_gz(path: Path, fieldnames: list[str], rows: list[dict]) -> None:
         writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(rows)
+
+
+def clean_power(value):
+    if value is None:
+        return None
+    number = float(value)
+    if number <= POWER_FILL + 1:
+        return None
+    return number
+
+
+def download_power_climate(location: dict) -> dict:
+    path = CLIMATE_DIR / f"{location['id']}.csv.gz"
+    if path.exists() and path.stat().st_size > 1000:
+        log(f"Climate {location['id']} already present")
+        return {"cached": True, "source": "existing-archive"}
+    query = urllib.parse.urlencode(
+        {
+            "parameters": "PRECTOTCORR,T2M_MAX,T2M_MIN",
+            "community": "AG",
+            "longitude": location["longitude"],
+            "latitude": location["latitude"],
+            "start": START_DATE,
+            "end": END_DATE,
+            "format": "JSON",
+        }
+    )
+    log(f"POWER climate {location['id']}")
+    payload = fetch_json(f"https://power.larc.nasa.gov/api/temporal/daily/point?{query}")
+    params = payload["properties"]["parameter"]
+    rows = []
+    for stamp, precip in params["PRECTOTCORR"].items():
+        day = datetime.strptime(stamp, "%Y%m%d").date().isoformat()
+        precip_value = clean_power(precip)
+        rows.append(
+            {
+                "date": day,
+                "precipitation_sum": precip_value,
+                "rain_sum": precip_value,
+                "precipitation_hours": None,
+                "temperature_2m_max": clean_power(params["T2M_MAX"].get(stamp)),
+                "temperature_2m_min": clean_power(params["T2M_MIN"].get(stamp)),
+                "et0_fao_evapotranspiration": None,
+            }
+        )
+    write_csv_gz(path, ["date", *CLIMATE_VARS], rows)
+    return {
+        "source": "nasa-power",
+        "records": len(rows),
+        "start": rows[0]["date"] if rows else None,
+        "end": rows[-1]["date"] if rows else None,
+    }
 
 
 def year_windows(start_year: int, end_date: str) -> list[tuple[str, str]]:
@@ -86,59 +140,6 @@ def year_windows(start_year: int, end_date: str) -> list[tuple[str, str]]:
 
 def as_list(payload):
     return payload if isinstance(payload, list) else [payload]
-
-
-def download_climate_batch(locations: list[dict]) -> dict:
-    missing = [location for location in locations if not (CLIMATE_DIR / f"{location['id']}.csv.gz").exists()]
-    results = {location["id"]: {"cached": True} for location in locations if location not in missing}
-    if not missing:
-        log("All climate files already present")
-        return results
-
-    series = {location["id"]: [] for location in missing}
-    meta = {location["id"]: {} for location in missing}
-    latitudes = ",".join(str(location["latitude"]) for location in missing)
-    longitudes = ",".join(str(location["longitude"]) for location in missing)
-
-    for start, end in year_windows(START_YEAR, END_DATE):
-        log(f"Climate batch {start}..{end} for {len(missing)} locations")
-        query = urllib.parse.urlencode(
-            {
-                "latitude": latitudes,
-                "longitude": longitudes,
-                "start_date": start,
-                "end_date": end,
-                "daily": ",".join(CLIMATE_VARS),
-                "timezone": "GMT",
-            }
-        )
-        payload = as_list(fetch_json(f"https://archive-api.open-meteo.com/v1/archive?{query}"))
-        if len(payload) != len(missing):
-            raise RuntimeError(f"Expected {len(missing)} climate payloads, got {len(payload)}")
-        for location, item in zip(missing, payload):
-            daily = item["daily"]
-            meta[location["id"]] = {
-                "grid_latitude": item.get("latitude"),
-                "grid_longitude": item.get("longitude"),
-                "elevation_m": item.get("elevation"),
-            }
-            for index, day in enumerate(daily["time"]):
-                row = {"date": day}
-                for variable in CLIMATE_VARS:
-                    row[variable] = daily.get(variable, [None] * len(daily["time"]))[index]
-                series[location["id"]].append(row)
-
-    for location in missing:
-        rows = series[location["id"]]
-        write_csv_gz(CLIMATE_DIR / f"{location['id']}.csv.gz", ["date", *CLIMATE_VARS], rows)
-        results[location["id"]] = {
-            **meta[location["id"]],
-            "records": len(rows),
-            "start": rows[0]["date"] if rows else None,
-            "end": rows[-1]["date"] if rows else None,
-        }
-        log(f"Wrote climate {location['id']} ({len(rows)} days)")
-    return results
 
 
 def download_discharge_batch(locations: list[dict]) -> dict:
@@ -162,7 +163,7 @@ def download_discharge_batch(locations: list[dict]) -> dict:
     latitudes = ",".join(str(location.get("river_latitude", location["latitude"])) for location in missing)
     longitudes = ",".join(str(location.get("river_longitude", location["longitude"])) for location in missing)
 
-    for start, end in year_windows(DISCHARGE_START_YEAR, END_DATE):
+    for start, end in year_windows(DISCHARGE_START_YEAR, DISCHARGE_END):
         log(f"Discharge batch {start}..{end} for {len(missing)} rivers")
         query = urllib.parse.urlencode(
             {
@@ -209,11 +210,13 @@ def download_discharge_batch(locations: list[dict]) -> dict:
 def main() -> None:
     catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
     locations = catalog["locations"]
-    climate_meta = download_climate_batch(locations)
+    climate_meta = {}
+    for location in locations:
+        climate_meta[location["id"]] = download_power_climate(location)
     discharge_meta = download_discharge_batch(locations)
     manifest = {
         "generated_on": date.today().isoformat(),
-        "climate_source": "open-meteo-era5",
+        "climate_source": "open-meteo-era5 where already archived, otherwise nasa-power",
         "discharge_source": "open-meteo-glofas",
         "locations": {
             location["id"]: {

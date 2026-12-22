@@ -283,7 +283,10 @@ def analyze_location(location: dict) -> dict:
     if rain3_p99 > 0:
         rain_score = max(rain_score, min(latest_3day / rain3_p99, 1.2) / 1.2)
     discharge_score = 0.0
-    if latest_q is not None and discharge_p99:
+    # Ignore model cells that never carry a real river. A p99 below 10 m3/s is
+    # treated as a dry or mismatched GloFAS pixel, not a flood signal.
+    usable_discharge = discharge_p99 is not None and discharge_p99 >= 10
+    if latest_q is not None and usable_discharge:
         discharge_score = min(latest_q / discharge_p99, 1.2) / 1.2
     flood_score = max(rain_score, discharge_score)
 
@@ -335,7 +338,7 @@ def analyze_location(location: dict) -> dict:
             "tmax_c": to_float(latest_climate.get("temperature_2m_max")) if latest_climate else None,
             "tmin_c": to_float(latest_climate.get("temperature_2m_min")) if latest_climate else None,
             "et0_mm": to_float(latest_climate.get("et0_fao_evapotranspiration")) if latest_climate else None,
-            "river_discharge_m3s": latest_q,
+            "river_discharge_m3s": latest_q if usable_discharge else None,
             "river_discharge_date": latest_discharge["date"] if latest_discharge else None,
             "spi1": latest_month["spi1"] if latest_month else None,
             "spi3": latest_month["spi3"] if latest_month else None,

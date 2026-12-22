@@ -20,6 +20,14 @@
       "citation": "Open-Meteo Flood API. GloFAS river discharge, Copernicus Emergency Management Service."
     },
     {
+      "id": "nasa-power",
+      "name": "NASA POWER daily agroclimatology",
+      "url": "https://power.larc.nasa.gov/",
+      "license": "NASA POWER data are freely available; cite the POWER project",
+      "variables": ["PRECTOTCORR", "T2M_MAX", "T2M_MIN"],
+      "citation": "NASA Langley Research Center POWER Project. Prediction Of Worldwide Energy Resources."
+    },
+    {
       "id": "natural-earth",
       "name": "Natural Earth 1:110m Admin 0 Countries",
       "url": "https://www.naturalearthdata.com/",
