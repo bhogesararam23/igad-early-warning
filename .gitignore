@@ -21,17 +21,24 @@ wheels/
 *.egg
 .env
 .env.local
-
-# Virtual Environment
+.venv/
 venv/
 env/
 ENV/
-.venv/
 
 # Node.js
 node_modules/
-dist/
+frontend/dist/
 *.log
+
+# Local databases and caches
+*.db
+*.sqlite
+*.sqlite3
+data/igad.db
+.pytest_cache/
+.coverage
+htmlcov/
 
 # IDE
 .vscode/
@@ -40,5 +47,5 @@ dist/
 *.swo
 *~
 
-# Alembic
-*.migration.*
+# Natural Earth source dump; the filtered IGAD extract is committed
+data/geo/ne_110m_admin_0_countries.geojson
