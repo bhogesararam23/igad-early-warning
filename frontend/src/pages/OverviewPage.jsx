@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import RegionMap from '../components/RegionMap';
 import RiskBadge from '../components/RiskBadge';
 import { getCountries, getOverview } from '../api/client';
@@ -10,6 +10,7 @@ export default function OverviewPage() {
   const [country, setCountry] = useState('All');
   const [selectedId, setSelectedId] = useState(null);
   const [error, setError] = useState(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     Promise.all([getOverview(), getCountries()])
@@ -45,7 +46,15 @@ export default function OverviewPage() {
             </div>
           ))}
         </div>
-        <RegionMap geojson={geojson} locations={locations} selectedId={selectedId} onSelect={setSelectedId} />
+        <RegionMap
+          geojson={geojson}
+          locations={locations}
+          selectedId={selectedId}
+          onSelect={(id) => {
+            setSelectedId(id);
+            navigate(`/locations/${id}`);
+          }}
+        />
       </section>
       <section>
         <div className="flex items-center justify-between mb-4 gap-3">

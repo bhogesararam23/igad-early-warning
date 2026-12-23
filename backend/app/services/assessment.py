@@ -46,11 +46,16 @@ async def seed_locations(db: AsyncSession) -> None:
 
 async def persist_assessments(db: AsyncSession) -> list[Assessment]:
     snapshot = load_snapshot()
+    existing = set(
+        (await db.execute(select(Assessment.location_id, Assessment.as_of))).all()
+    )
     created: list[Assessment] = []
     for item in snapshot["locations"]:
         location = catalog_location(item["id"]) or item
         analysis = load_analysis(item["id"])
         latest = analysis["latest"]
+        if (item["id"], latest["as_of"]) in existing:
+            continue
         assessment = Assessment(
             location_id=item["id"],
             as_of=latest["as_of"],

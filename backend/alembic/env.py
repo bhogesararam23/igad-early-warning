@@ -21,11 +21,7 @@ if config.config_file_name is not None:
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).parent.parent))
-from app.models.base import Base
-from app.models.location import Location
-from app.models.hazard_reading import HazardReading
-from app.models.risk_threshold import RiskThreshold
-from app.models.alert import Alert
+from app.models import Base  # noqa: F401  (imports all model modules)
 target_metadata = Base.metadata
 
 # Get database URL from our config

@@ -8,9 +8,8 @@ from app.api.routes_locations import router as locations_router
 from app.api.routes_overview import router as overview_router
 from app.config import settings
 from app.db.session import async_session_maker, engine
-from sqlalchemy import func, select
 
-from app.models import Assessment, Base
+from app.models import Base
 from app.services.assessment import persist_assessments, seed_locations
 
 
@@ -20,9 +19,9 @@ async def lifespan(_app: FastAPI):
         await connection.run_sync(Base.metadata.create_all)
     async with async_session_maker() as session:
         await seed_locations(session)
-        existing = await session.scalar(select(func.count()).select_from(Assessment))
-        if not existing:
-            await persist_assessments(session)
+        # Adds assessments and alerts only for snapshot dates not stored yet,
+        # so a refreshed archive is picked up on restart without duplicates.
+        await persist_assessments(session)
     yield
     await engine.dispose()
 

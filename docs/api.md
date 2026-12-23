@@ -1,0 +1,123 @@
+# API reference
+
+Base URL in local development: `http://localhost:8000`. The frontend calls the same paths under `/api`, which Vite proxies to the API. Interactive docs are at `/docs` while the API runs.
+
+All responses are JSON. Risk levels are `low`, `moderate`, `high`, `extreme`, or `unknown`.
+
+## GET /
+
+Service name and docs link.
+
+```json
+{ "name": "IGAD Early Warning API", "offline": true, "docs": "/docs" }
+```
+
+## GET /health
+
+```json
+{ "status": "ok", "offline": true, "locations": 34, "as_of": "2026-12-15" }
+```
+
+`as_of` is the date of the first site in the snapshot.
+
+## GET /overview
+
+Returns the snapshot date, the method text, risk counts over all sites, and one card per site. The card combines catalog fields with the latest stored assessment when one exists.
+
+```json
+{
+  "generated_on": "2026-12-22",
+  "method": { "drought": "...", "flood": "..." },
+  "counts": { "low": 23, "moderate": 6, "high": 4, "extreme": 1, "unknown": 0 },
+  "locations": [
+    {
+      "id": "dj-djibouti", "name": "Djibouti", "country": "Djibouti",
+      "region": "Djibouti Region", "latitude": 11.5721, "longitude": 43.1456,
+      "livelihood": "urban-coastal", "river_name": null,
+      "as_of": "2026-12-15", "spi3": 0.161, "rain_30day_mm": 16.1,
+      "drought_level": "low", "flood_level": "low", "overall_level": "low",
+      "explanation": "Drought is classified from SPI-3 (0.161). ..."
+    }
+  ]
+}
+```
+
+The full card also contains the other `latest` fields listed under the analysis response.
+
+## GET /locations
+
+All locations, ordered by country then name.
+
+```json
+[{ "id": "dj-djibouti", "name": "Djibouti", "country": "Djibouti",
+   "latitude": 11.5721, "longitude": 43.1456, "region": "Djibouti Region",
+   "livelihood": "urban-coastal", "river_name": null, "created_at": "..." }]
+```
+
+## GET /locations/{location_id}
+
+One location in the same shape as the list item. Returns `404` when the id is unknown.
+
+## GET /locations/{location_id}/analysis
+
+Reads `data/processed/<id>/analysis.json` and the latest stored assessment. Returns `404` when the location or analysis file is missing.
+
+```json
+{
+  "location": { "...": "location fields" },
+  "latest": {
+    "as_of": "2026-12-15", "precipitation_mm": 0.0, "rain_3day_mm": 0.2,
+    "rain_30day_mm": 16.1, "rain_90day_mm": 76.1, "tmax_c": 29.0,
+    "tmin_c": 22.9, "et0_mm": 4.63, "river_discharge_m3s": null,
+    "river_discharge_date": null, "spi1": -0.312, "spi3": 0.161,
+    "consecutive_dry_days": 4, "drought_level": "low",
+    "flood_level": "low", "flood_score": 0.007, "overall_level": "low"
+  },
+  "climatology": { "period": {}, "monthly": {}, "spi1_gamma": {}, "spi3_gamma": {}, "daily_rain_p95_mm": 0.0, "...": "..." },
+  "monthly": [{ "year": 2024, "month": 1, "precipitation_mm": 0.0, "et0_mm": 0.0, "water_balance_mm": 0.0, "tmax_c": 0.0, "tmin_c": 0.0, "days": 31 }],
+  "spi": [{ "year": 2024, "month": 1, "precipitation_mm": 0.0, "spi1": -0.2, "spi3": 0.1, "drought_level": "low" }],
+  "daily_recent": [{ "date": "2026-12-15", "precipitation_mm": 0.0, "rain_3day_mm": 0.2, "tmax_c": 29.0, "tmin_c": 22.9, "et0_mm": 4.63, "river_discharge_m3s": null }],
+  "assessment": { "id": 1, "location_id": "dj-djibouti", "...": "stored assessment" }
+}
+```
+
+`monthly` and `spi` are cut to the last 36 entries. `daily_recent` holds up to 365 days. `assessment` is the stored SQLAlchemy row serialised by FastAPI; the schema `app/schemas/assessment.py` exists but this route does not use it as a response model.
+
+## GET /alerts
+
+Parameters:
+
+- `skip` (default 0, minimum 0)
+- `limit` (default 50, 1 to 200)
+- `hazard_type` (optional): `drought` or `flood`
+
+Returns alerts ordered newest first.
+
+```json
+[{ "id": 3, "location_id": "so-beledweyne", "hazard_type": "flood",
+   "risk_level": "extreme", "generated_message": "Beledweyne, Somalia is under ...",
+   "raw_context": { "location_id": "...", "assessment": {}, "generator": "local-template" },
+   "created_at": "2026-12-23T10:00:00Z" }]
+```
+
+## GET /locations/{location_id}/alerts
+
+Same shape and parameters as `/alerts` (without `hazard_type`), filtered to one site. Returns an empty list for an unknown site.
+
+## GET /geo/countries
+
+The offline IGAD and neighbour country polygons from `data/geo/igad_countries.geojson`. Each feature has `properties.name` and `properties.igad_member`.
+
+## GET /sources
+
+The contents of `data/catalog/sources.json`: runtime policy, climatology and observation periods, and source citations with licences.
+
+## Errors
+
+Unknown locations return `404` with `{"detail": "Location not found"}`. Missing processed files return `404` with the file error text.
+
+## Known API limits
+
+- No pagination metadata or total count on `/alerts`.
+- No schema response model on `/locations/{id}/analysis`.
+- CORS origins come from `CORS_ORIGINS` in `backend/app/config.py`; only local dev ports are listed by default.
