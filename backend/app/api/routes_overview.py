@@ -4,8 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.data.store import load_geojson, load_snapshot, load_sources
 from app.db.session import get_db
-from app.models.assessment import Assessment
 from app.models.location import Location
+from app.services.assessment import latest_assessment
 
 router = APIRouter(tags=["overview"])
 
@@ -16,14 +16,7 @@ async def get_overview(db: AsyncSession = Depends(get_db)):
     locations = (await db.execute(select(Location))).scalars().all()
     latest_by_id = {}
     for location in locations:
-        result = await db.execute(
-            select(Assessment)
-            .where(Assessment.location_id == location.id)
-            .order_by(Assessment.created_at.desc())
-            .limit(1)
-        )
-        assessment = result.scalar_one_or_none()
-        latest_by_id[location.id] = assessment
+        latest_by_id[location.id] = await latest_assessment(db, location.id)
 
     counts = {"low": 0, "moderate": 0, "high": 0, "extreme": 0, "unknown": 0}
     cards = []
@@ -43,6 +36,7 @@ async def get_overview(db: AsyncSession = Depends(get_db)):
     return {
         "generated_on": snapshot["generated_on"],
         "method": snapshot["method"],
+        "river_source_break": snapshot.get("river_source_break"),
         "counts": counts,
         "locations": cards,
     }

@@ -1,6 +1,6 @@
 from datetime import datetime, UTC
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.alerts.composer import compose_alert
@@ -14,13 +14,24 @@ ALERT_LEVELS = {"moderate", "high", "extreme"}
 
 
 def explain(latest: dict, location: dict) -> str:
-    parts = [
-        f"Drought is classified from SPI-3 ({latest.get('spi3')}).",
-        f"Flood score {latest.get('flood_score')} uses local rainfall percentiles",
-    ]
+    if latest.get("spi3") is not None:
+        drought = f"Drought is classified from SPI-3 ({latest['spi3']})."
+    elif latest.get("spi1") is not None:
+        drought = f"SPI-3 is unavailable, so drought is classified from SPI-1 ({latest['spi1']})."
+    else:
+        drought = "Drought is not classified because the rainfall record is too short or too dry."
+    flood = f"Flood score {latest.get('flood_score')} is the highest local percentile rank of rainfall"
     if location.get("river_name") and latest.get("river_discharge_m3s") is not None:
-        parts.append(f"and {location['river_name']} discharge of {latest['river_discharge_m3s']} m³/s")
-    return " ".join(parts) + "."
+        flood += (
+            f" and {location['river_name']} discharge "
+            f"({latest['river_discharge_m3s']} m³/s on {latest.get('river_discharge_date')})"
+        )
+    return f"{drought} {flood}."
+
+
+def alert_as_of():
+    """Snapshot date an alert belongs to, kept inside its stored context."""
+    return Alert.raw_context["assessment"]["as_of"].as_string()
 
 
 async def seed_locations(db: AsyncSession) -> None:
@@ -45,17 +56,32 @@ async def seed_locations(db: AsyncSession) -> None:
 
 
 async def persist_assessments(db: AsyncSession) -> list[Assessment]:
+    """Make the database match the snapshot, keeping results from earlier dates."""
     snapshot = load_snapshot()
-    existing = set(
-        (await db.execute(select(Assessment.location_id, Assessment.as_of))).all()
-    )
+    existing = {
+        (row.location_id, row.as_of): row for row in (await db.execute(select(Assessment))).scalars()
+    }
     created: list[Assessment] = []
     for item in snapshot["locations"]:
         location = catalog_location(item["id"]) or item
         analysis = load_analysis(item["id"])
         latest = analysis["latest"]
-        if (item["id"], latest["as_of"]) in existing:
-            continue
+        # A corrected archive can end earlier than before. Later results are withdrawn.
+        await db.execute(
+            delete(Assessment).where(Assessment.location_id == item["id"], Assessment.as_of > latest["as_of"])
+        )
+        await db.execute(delete(Alert).where(Alert.location_id == item["id"], alert_as_of() > latest["as_of"]))
+
+        explanation = explain(latest, location)
+        stored = existing.get((item["id"], latest["as_of"]))
+        if stored:
+            if stored.details == latest and stored.explanation == explanation:
+                continue
+            # Same date, different result: the method or the archive was corrected.
+            await db.delete(stored)
+            await db.execute(
+                delete(Alert).where(Alert.location_id == item["id"], alert_as_of() == latest["as_of"])
+            )
         assessment = Assessment(
             location_id=item["id"],
             as_of=latest["as_of"],
@@ -70,7 +96,7 @@ async def persist_assessments(db: AsyncSession) -> list[Assessment]:
             river_discharge_m3s=latest.get("river_discharge_m3s"),
             consecutive_dry_days=latest.get("consecutive_dry_days"),
             flood_score=latest.get("flood_score"),
-            explanation=explain(latest, location),
+            explanation=explanation,
             details=latest,
         )
         db.add(assessment)
@@ -98,7 +124,7 @@ async def latest_assessment(db: AsyncSession, location_id: str) -> Assessment | 
     result = await db.execute(
         select(Assessment)
         .where(Assessment.location_id == location_id)
-        .order_by(Assessment.created_at.desc())
+        .order_by(Assessment.as_of.desc(), Assessment.id.desc())
         .limit(1)
     )
     return result.scalar_one_or_none()

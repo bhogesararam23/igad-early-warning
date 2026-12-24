@@ -19,8 +19,8 @@ async def lifespan(_app: FastAPI):
         await connection.run_sync(Base.metadata.create_all)
     async with async_session_maker() as session:
         await seed_locations(session)
-        # Adds assessments and alerts only for snapshot dates not stored yet,
-        # so a refreshed archive is picked up on restart without duplicates.
+        # Adds new snapshot dates and replaces corrected ones, so a refreshed
+        # archive or method is picked up on restart without duplicates.
         await persist_assessments(session)
     yield
     await engine.dispose()

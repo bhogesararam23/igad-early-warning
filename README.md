@@ -1,115 +1,122 @@
 # IGAD Early Warning
 
-Open-source drought and flood early warning for the IGAD region: Djibouti, Eritrea, Ethiopia, Kenya, Somalia, South Sudan, Sudan, and Uganda.
+[![CI](https://github.com/bhogesararam23/igad-early-warning/actions/workflows/ci.yml/badge.svg)](https://github.com/bhogesararam23/igad-early-warning/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-The running system is offline. It reads climate, river-discharge, and boundary files stored in this repository. No API key, hosted model, or live weather service is required to start the dashboard.
+Open-source drought and flood monitoring for the eight IGAD countries: Djibouti, Eritrea, Ethiopia, Kenya, Somalia, South Sudan, Sudan, and Uganda.
+
+It turns thirty years of open climate data into one risk level per site, shows the numbers behind each level, and runs entirely offline.
+
+![Regional overview with risk counts, a map of 34 sites, and the site list](docs/images/overview.webp)
+
+> [!IMPORTANT]
+> This is a working prototype, not an official warning service. Its thresholds have not been checked against recorded droughts and floods, and its data stops at 15 December 2026. Always follow your national meteorological service. The open problems are listed in [Status and known gaps](docs/status.md).
 
 ## What it does
 
-- Monitors 34 settlements across all eight IGAD member states
-- Classifies drought with SPI-1 and SPI-3 against a 1994–2023 climatology
-- Classifies flood watch from local rainfall percentiles and, where a river channel is available (13 sites), GloFAS discharge percentiles
-- Writes plain-language alerts from the assessment itself
-- Shows a regional map, location time series, an alerts list, and the open-data methodology
+- **Monitors 34 sites**, from Port Sudan to Kampala, with daily data since 1994.
+- **Classifies drought** with the Standardized Precipitation Index (SPI), comparing recent rain with what is normal for that place and season.
+- **Classifies floods** by how unusual the latest rain and river flow are in the site's own record.
+- **Rejects bad river data** and says why, instead of showing a misleading level.
+- **Writes plain-language alerts** from templates, with a suggested action.
+- **Works without a network.** No API key, account, cloud service, or language model.
 
-The risk class comes from the vendored observations and the published method. Alert text only explains that result.
+## Screenshots
+
+| One site in detail | Alerts |
+| --- | --- |
+| [![Gambela site page with statistics, charts, and an extreme drought alert](docs/images/site-gambela.webp)](docs/images/site-gambela.webp) | [![List of regional drought alerts](docs/images/alerts.webp)](docs/images/alerts.webp) |
+
+The [user guide](docs/user-guide.md) walks through every screen.
 
 ## Quick start
 
-Python 3.12+ and Node.js 20+ are enough. PostgreSQL and Docker are no longer required.
+You need Python 3.12 or newer and Node.js 20 or newer.
 
 ```bash
-# from the repository root
-python -m venv .venv
-.venv/bin/pip install -r backend/requirements.txt   # Windows: .venv\Scripts\pip
-cd frontend && npm install && cd ..
+git clone https://github.com/bhogesararam23/igad-early-warning.git
+cd igad-early-warning
 
-# API (port 8000)
+python -m venv .venv
+.venv/bin/pip install -r backend/requirements.txt    # Windows: .venv\Scripts\pip
+cd frontend && npm install && cd ..
+```
+
+Start the API:
+
+```bash
 cd backend
 ../.venv/bin/python -m uvicorn app.main:app --reload --port 8000
+```
 
-# UI, in a second terminal (port 5173)
+Start the dashboard in a second terminal, then open `http://localhost:5173`:
+
+```bash
 cd frontend
 npm run dev
 ```
 
-Open `http://localhost:5173`. The Vite dev server proxies `/api` to the local FastAPI process.
+The first start creates a small SQLite database at `data/igad.db`. All climate data is already in the repository.
 
-On the first start, the API creates `data/igad.db`, seeds the 34 locations, and stores one assessment per site plus alerts for moderate, high, and extreme levels. On later starts it adds only snapshot dates that are not stored yet.
+## How it works
 
-## Repository layout
-
-```text
-ROADMAP.md           Past, present, and future of the project
-docs/                Architecture, API, data, methodology, status
-data/catalog/        Location list and source citations
-data/raw/            Vendored daily climate and river-discharge archives plus manifest
-data/processed/      Climatology, SPI series, per-site analysis, and the current snapshot
-data/geo/            Offline IGAD country boundaries
-scripts/             Download, boundary filter, and analysis
-backend/             FastAPI service over the local archive
-frontend/            React dashboard
+```mermaid
+flowchart LR
+    A[Open data services] -->|download script, run by a maintainer| B[(Raw archive<br/>data/raw)]
+    B -->|analysis script| C[(Processed results<br/>data/processed)]
+    C --> D[FastAPI service<br/>and SQLite]
+    D --> E[React dashboard]
 ```
 
-## API at a glance
+Only the download script uses the network. Everything to its right runs from files in this repository.
 
-| Method | Path | Use |
-| --- | --- | --- |
-| GET | `/` | Service name and docs link |
-| GET | `/health` | Service status, site count, snapshot date |
-| GET | `/overview` | Risk counts and site cards |
-| GET | `/locations` | All 34 locations |
-| GET | `/locations/{id}` | One location |
-| GET | `/locations/{id}/analysis` | Full local analysis for one site |
-| GET | `/locations/{id}/alerts` | Alerts for one site |
-| GET | `/alerts` | Recent regional alerts (`skip`, `limit`, `hazard_type`) |
-| GET | `/geo/countries` | Offline IGAD boundary GeoJSON |
-| GET | `/sources` | Data source citations and licences |
+| Hazard | Compared with | Moderate | High | Extreme |
+| --- | --- | --- | --- | --- |
+| Drought | SPI over three months | −0.5 or below | −1.0 or below | −1.5 or below |
+| Flood | Percentile in the site's own daily record | 95th | 99th | 99.9th |
 
-Full details are in [docs/api.md](docs/api.md).
+The site's level is the worse of the two. [Methodology](docs/methodology.md) explains the calculation, the river checks, and how often each level occurs.
 
-## Refreshing the archive
+## Current snapshot
 
-Maintainers can rebuild the vendored files. These commands contact public open-data services; the application itself still does not.
+Data to 15 December 2026, analysed on 24 December 2026:
 
-```bash
-python scripts/download_open_data.py
-python scripts/analyze_climate.py
-```
+| Low | Moderate | High | Extreme |
+| --- | --- | --- | --- |
+| 24 | 6 | 3 (Malakal, Wau, Moroto) | 1 (Gambela) |
 
-Read [docs/data.md](docs/data.md) first. The download script has known limits.
+All ten active alerts are for drought.
+
+## Documentation
+
+| Document | Read it to |
+| --- | --- |
+| [User guide](docs/user-guide.md) | Learn the dashboard and what the numbers mean |
+| [Status and known gaps](docs/status.md) | See what is missing, uncertain, or fragile |
+| [Methodology](docs/methodology.md) | Understand how each risk level is computed |
+| [Architecture](docs/architecture.md) | See how the parts fit together |
+| [Code guide](docs/code-guide.md) | Find your way around the source and make a change |
+| [API reference](docs/api.md) | Use the JSON API |
+| [Data](docs/data.md) | Check sources, files, and rebuild steps |
+| [Roadmap](ROADMAP.md) | See what is planned |
+| [Contributing](CONTRIBUTING.md) | Send a change |
 
 ## Tests
 
 ```bash
-cd backend
-../.venv/bin/python -m pytest
+cd backend && ../.venv/bin/python -m pytest
+cd frontend && npm run build
 ```
 
-The tests cover SPI, risk classes, alert text, the offline API, and restart behaviour. There are no frontend tests.
+GitHub Actions runs both on every pull request. The dashboard has no automated tests yet.
 
-## Data sources
+## Data and license
 
-- Open-Meteo Historical Weather API, based on ERA5 / ERA5-Land (first seven sites)
-- NASA POWER daily precipitation and temperature (remaining 27 sites)
-- Open-Meteo Flood API, based on GloFAS river discharge
-- Natural Earth 1:110m country boundaries
+The code is released under the [MIT License](LICENSE). The data keeps its publishers' terms:
 
-Citations and licence notes are in `data/catalog/sources.json` and [docs/data.md](docs/data.md).
+- **ERA5 through Open-Meteo:** climate for 7 sites
+- **NASA POWER:** climate for 27 sites
+- **GloFAS through Open-Meteo:** river flow for 13 sites
+- **Natural Earth:** country boundaries, public domain
 
-## Documentation
-
-- [docs/architecture.md](docs/architecture.md) — layers, modules, startup behaviour, database
-- [docs/api.md](docs/api.md) — every endpoint, parameters, response shape
-- [docs/data.md](docs/data.md) — files, columns, sources, rebuild steps
-- [docs/methodology.md](docs/methodology.md) — drought, flood, and alert rules
-- [docs/status.md](docs/status.md) — known outdated code and documentation
-- [ROADMAP.md](ROADMAP.md) — history and next phases
-
-## Limits
-
-This is a monitoring and watch system built from open reanalysis and a global hydrological model. It does not replace national meteorological services, river gauges, or official warnings. It has no forecast and no notification delivery. See [docs/status.md](docs/status.md) for the full list.
-
-## License
-
-MIT. See `LICENSE`. Climate and boundary files remain under the terms of their original publishers.
+Open-Meteo offers its free service for non-commercial use, so check its terms before using this archive commercially. Citations are in [Data](docs/data.md). Boundaries on the map come from Natural Earth and do not express a position on any territory.

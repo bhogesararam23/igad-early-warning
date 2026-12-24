@@ -5,6 +5,13 @@ import RiskBadge from '../components/RiskBadge';
 import RiskTrendChart from '../components/RiskTrendChart';
 import { getAlerts, getLocationAnalysis } from '../api/client';
 
+const RIVER_NOTES = {
+  no_series: 'No river series',
+  weak_channel: 'Not used: no real channel in the model',
+  unstable_record: 'Not used: model record is unreliable',
+  stale: 'Not used: no recent value',
+};
+
 export default function LocationPage() {
   const { locationId } = useParams();
   const [payload, setPayload] = useState(null);
@@ -12,6 +19,8 @@ export default function LocationPage() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    setPayload(null);
+    setError(null);
     Promise.all([getLocationAnalysis(locationId), getAlerts(locationId)])
       .then(([analysis, alertData]) => {
         setPayload(analysis);
@@ -41,7 +50,7 @@ export default function LocationPage() {
     <div className="space-y-6">
       <Link to="/" className="text-sm text-clay-700 hover:underline">Back to regional overview</Link>
       <div className="bg-white/85 border border-sand-200 rounded-2xl p-5">
-        <div className="flex flex-wrap justify-between gap-3">
+        <div className="flex flex-wrap justify-between items-start gap-3">
           <div>
             <h2 className="text-3xl font-semibold">{location.name}</h2>
             <p className="text-stone-600">{location.region}, {location.country} · {location.livelihood}</p>
@@ -56,7 +65,7 @@ export default function LocationPage() {
           <Stat label="Daily rain" value={`${latest.precipitation_mm} mm`} />
           <Stat label="3-day rain" value={`${latest.rain_3day_mm} mm`} />
           <Stat label="30-day rain" value={`${latest.rain_30day_mm} mm`} />
-          <Stat label="River flow" value={latest.river_discharge_m3s != null ? `${latest.river_discharge_m3s} m³/s` : 'No river series'} />
+          <Stat label="River flow" value={latest.river_discharge_m3s != null ? `${latest.river_discharge_m3s} m³/s (${latest.river_discharge_date})` : RIVER_NOTES[latest.river_status] ?? RIVER_NOTES.no_series} />
         </div>
         <p className="text-sm text-stone-600 mt-4">Assessment date {latest.as_of}. All values come from the vendored open archive.</p>
       </div>

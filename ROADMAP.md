@@ -23,12 +23,15 @@ Working now:
 - [x] Vendored daily climate and river-discharge archives (1994–2026)
 - [x] SPI-1 and SPI-3 drought classes from a 1994–2023 gamma climatology
 - [x] Local-percentile flood scoring from rainfall and GloFAS discharge
+- [x] Month-to-date SPI, so an unfinished month is not read as drought
+- [x] River checks for dry cells, drifting records, stale values, and upstream model changes
 - [x] Plain-language alert text from local templates
 - [x] FastAPI service over SQLite and the processed snapshot
 - [x] React dashboard: regional map, site list, location time series, alerts, methodology
 - [x] Alembic migration matching the current models
-- [x] Startup refresh: new snapshot dates add assessments and alerts without duplicates
-- [x] Backend tests for SPI, classes, alerts, and the offline API
+- [x] Startup refresh: new dates are added and corrected results replaced, without duplicates
+- [x] Backend tests for SPI, flood scoring, river checks, alerts, refresh, and the offline API
+- [x] CI that runs backend tests and the frontend build
 
 Known limits:
 
@@ -43,14 +46,16 @@ Known limits:
 
 ### Phase 1 — Scheduled refresh and data quality
 
+- [ ] Download script that updates existing files, uses the current date, and covers ERA5 sites
 - [ ] Scheduled archive refresh and snapshot rebuild
 - [ ] Data freshness and completeness flags per site
-- [ ] Checks for gaps, mixed sources, and weak river cells
+- [ ] Checks for gaps, mixed sources, and long-term drift in rainfall records
 - [ ] Refresh status in the API and dashboard
 
 ### Phase 2 — Better risk intelligence
 
 - [ ] Calibrate drought and flood classes against recorded past events
+- [ ] Season-aware flood ranks and longer drought indices (SPI-6, SPI-12)
 - [ ] Seasonal outlook where the thirty-year record supports it
 - [ ] Confidence notes that state sample size and data source
 - [ ] Combined hazard score with clear reasoning for every class
@@ -61,11 +66,11 @@ Known limits:
 - [ ] Site and country subscriptions
 - [ ] Email or messenger delivery for alerts
 - [ ] Multilingual warning text
+- [ ] Separate rain and river charts, alerts sorted by severity
 - [ ] Better mobile layout and accessibility
 
 ### Phase 4 — Operations
 
-- [ ] CI that runs backend tests and the frontend build
 - [ ] Structured logs and basic metrics
 - [ ] Production deployment notes with backups
 - [ ] Access control for operators

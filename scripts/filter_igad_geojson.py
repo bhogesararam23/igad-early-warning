@@ -34,11 +34,15 @@ NEIGHBORS = {
 }
 
 
+# Natural Earth abbreviates some names; the map and catalog use the full form.
+ALIASES = {"S. Sudan": "South Sudan"}
+
+
 def country_name(properties: dict) -> str:
     for key in ("NAME", "ADMIN", "NAME_LONG", "SOVEREIGNT"):
         value = properties.get(key)
         if value:
-            return value
+            return ALIASES.get(value, value)
     return ""
 
 
@@ -53,11 +57,14 @@ def main() -> None:
                     "type": "Feature",
                     "properties": {
                         "name": name,
-                        "igad_member": name in IGAD or name == "Somaliland",
+                        "igad_member": name in IGAD,
                     },
                     "geometry": feature["geometry"],
                 }
             )
+    missing = (IGAD | NEIGHBORS) - {feature["properties"]["name"] for feature in features}
+    if missing:
+        raise SystemExit(f"Countries not found in the source file: {sorted(missing)}")
     TARGET.write_text(
         json.dumps({"type": "FeatureCollection", "features": features}, separators=(",", ":")),
         encoding="utf-8",
