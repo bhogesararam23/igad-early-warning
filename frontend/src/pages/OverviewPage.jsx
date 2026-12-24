@@ -2,12 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import RegionMap from '../components/RegionMap';
 import RiskBadge from '../components/RiskBadge';
+import Select from '../components/Select';
 import { getCountries, getOverview } from '../api/client';
+import { countLevels, daysOld } from '../lib/risk';
+
+// Daily data normally arrives within a week.
+const EXPECTED_DELAY_DAYS = 7;
 
 export default function OverviewPage() {
   const [overview, setOverview] = useState(null);
   const [geojson, setGeojson] = useState(null);
-  const [country, setCountry] = useState('All');
+  const [country, setCountry] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
@@ -23,10 +28,10 @@ export default function OverviewPage() {
 
   const countries = useMemo(() => {
     const values = new Set((overview?.locations || []).map((item) => item.country));
-    return ['All', ...Array.from(values).sort()];
+    return Array.from(values).sort();
   }, [overview]);
 
-  const locations = (overview?.locations || []).filter((item) => country === 'All' || item.country === country);
+  const locations = (overview?.locations || []).filter((item) => !country || item.country === country);
 
   if (error) {
     return <p className="p-6 text-red-800">{error}</p>;
@@ -35,11 +40,19 @@ export default function OverviewPage() {
     return <p className="p-6 text-stone-600">Loading regional snapshot…</p>;
   }
 
+  const counts = countLevels(locations);
+  const age = daysOld(overview.locations.map((item) => item.as_of).sort()[0]);
+
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[1.1fr_0.9fr] gap-6">
+      {age > EXPECTED_DELAY_DAYS && (
+        <p className="xl:col-span-2 bg-amber-100 text-amber-950 border border-amber-300 rounded-xl px-4 py-3">
+          The oldest site data shown here ended {age} days ago. Do not read it as today's situation.
+        </p>
+      )}
       <section>
         <div className="flex flex-wrap gap-3 mb-4">
-          {Object.entries(overview.counts).map(([level, count]) => (
+          {Object.entries(counts).filter(([level, count]) => level !== 'unknown' || count).map(([level, count]) => (
             <div key={level} className="bg-white/80 border border-sand-200 rounded-xl px-4 py-3 min-w-28">
               <RiskBadge riskLevel={level} />
               <p className="text-2xl font-semibold mt-2">{count}</p>
@@ -59,15 +72,7 @@ export default function OverviewPage() {
       <section>
         <div className="flex items-center justify-between mb-4 gap-3">
           <h2 className="text-xl font-semibold">Monitoring sites</h2>
-          <select
-            value={country}
-            onChange={(event) => setCountry(event.target.value)}
-            className="px-3 py-2 rounded-lg border border-sand-200 bg-white"
-          >
-            {countries.map((item) => (
-              <option key={item} value={item}>{item}</option>
-            ))}
-          </select>
+          <Select label="Country" value={country} onChange={setCountry} options={countries} />
         </div>
         <div className="space-y-3 max-h-[760px] overflow-auto pr-1">
           {locations.map((location) => (
@@ -89,7 +94,7 @@ export default function OverviewPage() {
                 <RiskBadge riskLevel={location.flood_level} label="Flood" />
               </div>
               <p className="text-sm text-stone-600 mt-3">
-                SPI-3 {location.spi3 ?? 'n/a'} · 30-day rain {location.rain_30day_mm} mm · as of {location.as_of}
+                SPI-3 {location.spi3 ?? 'n/a'} for the three months to {location.drought_month ?? 'n/a'} · flood data to {location.as_of}
               </p>
             </Link>
           ))}

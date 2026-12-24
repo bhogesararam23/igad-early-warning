@@ -31,6 +31,10 @@ export function getSources() {
   return fetchApi('/sources');
 }
 
+export function getValidation() {
+  return fetchApi('/validation');
+}
+
 export function getLocations() {
   return fetchApi('/locations');
 }
@@ -40,5 +44,5 @@ export function getLocationAnalysis(locationId) {
 }
 
 export function getAlerts(locationId) {
-  return locationId ? fetchApi(`/locations/${locationId}/alerts`) : fetchApi('/alerts');
+  return locationId ? fetchApi(`/locations/${locationId}/alerts`) : fetchApi('/alerts?limit=200');
 }

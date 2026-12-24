@@ -15,41 +15,76 @@ def days(start, end):
     return [start + timedelta(days=index) for index in range((end - start).days + 1)]
 
 
-def run_site(monkeypatch, climate, river=(), source_break=None):
+def rain_table(end, value=lambda year, month: 40 + 10 * ((year + 2) % 5)):
+    """Monthly rain from 1993 to the given month."""
+    last = end[0] * 12 + end[1]
+    return {
+        (index // 12, index % 12 + 1): float(value(index // 12, index % 12 + 1)) for index in range(1993 * 12, last)
+    }
+
+
+def run_site(monkeypatch, climate, river=(), source_break=None, rain=None, ndvi=None):
     climate_rows = [{"date": day.isoformat(), "precipitation_sum": str(value)} for day, value in climate]
     river_rows = [{"date": day.isoformat(), "river_discharge": str(value)} for day, value in river]
     monkeypatch.setattr(
         analyze, "read_csv_gz", lambda path: climate_rows if path.parent == analyze.CLIMATE_DIR else river_rows
     )
-    return analyze.analyze_location({"id": "test"}, source_break)
+    return analyze.analyze_location({"id": "test"}, rain or rain_table((2025, 11)), ndvi, source_break)
 
 
-def test_ordinary_half_month_is_not_drought(monkeypatch):
-    # Same rain every day of a year, with small differences between years.
-    climate = [
-        (day, 2 + (day.year % 5) * 0.2) for day in days(date(1994, 1, 1), date(2025, 12, 15))
-    ]
-    result = run_site(monkeypatch, climate)
-    assert result["climatology"]["month_to_date"]["through_day"] == 15
-    assert result["latest"]["spi1"] > -1.5
-    # 2020 has the same daily rain as 2025, so the same period gets the same total.
-    one_month, three_month = analyze.month_to_date_climatology(
-        [{"date": day.isoformat(), "precipitation_sum": str(value)} for day, value in climate], 2025, 12, 15
-    )
-    assert one_month[2020 - 1994] == pytest.approx(15 * 2)
-    assert three_month[2020 - 1994] == pytest.approx((31 + 30 + 15) * 2)
+def test_drought_uses_the_last_complete_month(monkeypatch):
+    rain = rain_table((2025, 11))
+    rain.update({(2025, month): 1.0 for month in (9, 10, 11)})
+    latest = run_site(monkeypatch, dry_climate(), rain=rain)["latest"]
+    assert latest["as_of"] == "2025-12-10"
+    assert latest["drought_month"] == "2025-11"
+    assert latest["drought_level"] == "extreme"
+    assert latest["rain_3month_mm"] == 3
+    assert latest["rain_3month_normal_mm"] == 180
+    assert latest["spi12"] > latest["spi3"]
 
 
-def test_full_month_uses_the_full_month_climatology(monkeypatch):
-    climate = [(day, 2 + day.year % 5) for day in days(date(1994, 1, 1), date(2025, 11, 30))]
-    assert run_site(monkeypatch, climate)["climatology"]["month_to_date"] is None
+def test_ordinary_season_is_not_drought(monkeypatch):
+    assert run_site(monkeypatch, dry_climate())["latest"]["drought_level"] == "low"
 
 
-def test_month_to_date_crosses_the_year_boundary():
-    rows = [{"date": day.isoformat(), "precipitation_sum": "1"} for day in days(date(1994, 1, 1), date(1996, 3, 1))]
-    one_month, three_month = analyze.month_to_date_climatology(rows, 2026, 1, 10)
-    assert one_month == [10, 10, 10]
-    assert three_month == [71, 71]  # 1994 has no preceding November and December
+def test_old_rainfall_leaves_drought_unknown(monkeypatch):
+    latest = run_site(monkeypatch, dry_climate(), rain=rain_table((2025, 9)))["latest"]
+    assert latest["drought_level"] == "unknown"
+    assert latest["spi3"] is None
+    assert latest["overall_level"] == latest["flood_level"]
+
+
+def test_a_missing_month_is_not_a_dry_month():
+    rain = rain_table((2025, 11))
+    del rain[(2025, 10)]
+    series, _ = analyze.drought_record(rain)
+    assert series[-1]["spi1"] is not None
+    assert series[-1]["spi3"] is None
+    assert series[-1]["drought_level"] == "unknown"
+
+
+def test_three_month_total_crosses_the_year_boundary():
+    rain = {(2024, 11): 1.0, (2024, 12): 2.0, (2025, 1): 4.0}
+    assert analyze.accumulated(rain, (2025, 1), 3) == 7
+    assert analyze.accumulated(rain, (2024, 12), 3) is None
+
+
+def test_vegetation_is_compared_with_the_same_month():
+    ndvi = {(year, month): 0.5 + 0.01 * (year % 5) + 0.02 * month for year in range(2002, 2026) for month in (10, 11)}
+    assert analyze.vegetation_summary(ndvi, "2025-11")["vegetation_status"] == "below"
+    ndvi[(2025, 11)] = 1.0
+    assert analyze.vegetation_summary(ndvi, "2025-11")["vegetation_status"] == "above"
+    assert analyze.vegetation_summary(ndvi, "2025-12")["vegetation_status"] == "no_data"
+    assert analyze.vegetation_summary({}, "2025-11")["vegetation_status"] == "no_data"
+
+
+def test_vegetation_never_changes_a_level(monkeypatch):
+    ndvi = {(year, 11): 0.5 + 0.01 * (year % 5) for year in range(2002, 2026)}
+    ndvi[(2025, 11)] = 0.05
+    latest = run_site(monkeypatch, dry_climate(), ndvi=ndvi)["latest"]
+    assert latest["vegetation_status"] == "below"
+    assert latest["overall_level"] == "low"
 
 
 def test_unreported_days_are_not_dry_days():

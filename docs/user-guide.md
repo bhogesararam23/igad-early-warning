@@ -14,17 +14,18 @@ This guide covers the dashboard at `http://localhost:5173`. To start it, follow 
 
 "Normal" always means normal for that site. For drought it also means normal for that time of year. The overall level is the worse of drought and flood.
 
-A level says how unusual conditions are. It does not predict damage, and it is not a forecast.
+Drought levels match past events fairly well and flood levels only weakly. See [Validation](methodology.md#validation). A level says how unusual conditions are. It does not predict damage, and it is not a forecast.
 
 ## Overview
 
 ![Regional overview](images/overview.webp)
 
-- **Counts** at the top cover all 34 sites.
-- **Map:** each dot is a site, coloured by its overall level. Hover for the name and click to open the site. Brown countries are IGAD members and grey ones are neighbours.
-- **Site list:** shows both hazard levels, SPI-3, rain over the last 30 days, and the data date.
+- **Notice:** appears when the data is more than a week old.
+- **Counts** at the top cover the sites shown.
+- **Map:** each dot is a site, coloured by its overall level. Hover for the name and click to open the site, or move through the dots with Tab and press Enter. Brown countries are IGAD members and grey ones are neighbours.
+- **Site list:** shows both hazard levels, SPI-3 and its last month, and the date of the flood data.
 
-The menu at the top right limits the map and list to one country. The counts stay regional.
+The menu at the top right limits the map, list, and counts to one country.
 
 ![Overview filtered to South Sudan](images/overview-country-filter.webp)
 
@@ -34,15 +35,14 @@ The menu at the top right limits the map and list to one country. The counts sta
 
 | Item | Meaning |
 | --- | --- |
-| SPI-3 | Rain over the last three calendar months compared with normal. 0 is normal, negative is drier, and −1.5 or below is extreme. |
+| 3-month rain | Rain over the last three complete months, and the normal amount for those months. |
+| SPI-3 / 6 / 12 | Rain over the last 3, 6, and 12 months compared with normal. 0 is normal, negative is drier. SPI-3 sets the drought level. A low SPI-12 means the shortage has lasted a long time. |
+| Vegetation | How green the district is, as a share of normal for that month. If drought is high and vegetation is normal, check local conditions. |
 | Dry days | Days in a row, up to the data date, with less than 1 mm of rain. |
-| Daily, 3-day, 30-day rain | Totals ending on the data date. |
+| Daily and 3-day rain | Totals ending on the flood data date. They come from a different source than the drought rain. |
 | River flow | Modelled flow and its date, which can be earlier than the rain date. |
 
-The first chart shows the last 12 months of rain and river flow. The second shows SPI for the last three years, where long stretches below −1 mark dry periods.
-
-> [!NOTE]
-> Rain and river flow share one vertical axis. Next to a large river, the rain lines look flat even in wet weeks. Use the rain figures above the chart.
+The charts show the last 12 months of rain, the last 12 months of river flow where it is usable, and SPI for the last three years. Long stretches below −1 mark dry periods.
 
 ### When river data is not used
 
@@ -61,7 +61,7 @@ Some sites have a river but no usable data. The page then gives the reason and f
 
 ![Regional alerts](images/alerts.webp)
 
-There is an alert for every site at moderate or above, one per hazard. Each gives the level, the numbers behind it, a suggested action, and the data date. The list shows current alerts only, and it is not sorted by severity, so read the whole list.
+There is an alert for every site at moderate or above, one per hazard. Each gives the level, the numbers behind it, a suggested action, and the data date. A drought alert also says whether vegetation agrees. The list shows current alerts only, most severe first, and the menus filter it by country, hazard, and level.
 
 The suggested actions are general advice by level. They are not tailored to a site and do not replace instructions from local authorities.
 
@@ -69,7 +69,7 @@ The suggested actions are general advice by level. They are not tailored to a si
 
 ![Methodology page](images/methodology.webp)
 
-A short explanation of the rules with source citations. The full version is in [methodology.md](methodology.md).
+A short explanation of the rules, how well past levels matched real events, and source citations. The full version is in [methodology.md](methodology.md).
 
 ## Common problems
 

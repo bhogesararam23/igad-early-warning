@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import calendar
 import csv
 import gzip
 import json
@@ -10,7 +9,7 @@ import math
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from statistics import mean, median
+from statistics import mean, median, stdev
 
 from scipy.stats import gamma, norm
 
@@ -18,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG_PATH = ROOT / "data" / "catalog" / "locations.json"
 CLIMATE_DIR = ROOT / "data" / "raw" / "climate"
 DISCHARGE_DIR = ROOT / "data" / "raw" / "discharge"
+RAINFALL_PATH = ROOT / "data" / "raw" / "chirps_monthly.csv"
+VEGETATION_PATH = ROOT / "data" / "raw" / "vegetation_monthly.csv"
 PROCESSED_DIR = ROOT / "data" / "processed"
 CLIMATOLOGY_START = date(1994, 1, 1)
 CLIMATOLOGY_END = date(2023, 12, 31)
@@ -41,12 +42,32 @@ BREAK_SHARE = 0.5
 # The new level must hold across this many values, so one bad day is not a break.
 BREAK_WINDOW = 7
 
+# SPI lengths in months. SPI-3 sets the drought level, the others give context.
+SPI_MONTHS = (1, 3, 6, 12)
+# Older drought results are not treated as current.
+MAX_DROUGHT_AGE_DAYS = 62
+# Vegetation this many standard deviations from normal counts as below or above.
+VEGETATION_LIMIT = 0.5
+
 
 def read_csv_gz(path: Path) -> list[dict]:
     if not path.exists():
         return []
     with gzip.open(path, "rt", encoding="utf-8", newline="") as handle:
         return list(csv.DictReader(handle))
+
+
+def read_monthly_table(path: Path) -> dict[str, dict[tuple[int, int], float]]:
+    """Monthly values by site, from a table with a row per month and a column per site."""
+    series: dict[str, dict[tuple[int, int], float]] = defaultdict(dict)
+    with path.open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            year, month = row.pop("month").split("-")
+            for site, text in row.items():
+                value = to_float(text)
+                if value is not None:
+                    series[site][(int(year), int(month))] = value
+    return dict(series)
 
 
 def to_float(value: str | None) -> float | None:
@@ -151,19 +172,102 @@ def monthly_totals(rows: list[dict]) -> list[dict]:
     return series
 
 
-def rolling_sum(series: list[dict], field: str, window: int) -> list[float | None]:
-    values = [item[field] for item in series]
-    rolled: list[float | None] = []
-    for index in range(len(values)):
-        if index + 1 < window:
-            rolled.append(None)
+def month_back(month: tuple[int, int], count: int) -> tuple[int, int]:
+    index = month[0] * 12 + month[1] - 1 - count
+    return index // 12, index % 12 + 1
+
+
+def in_climatology(month: tuple[int, int]) -> bool:
+    return CLIMATOLOGY_START.year <= month[0] <= CLIMATOLOGY_END.year
+
+
+def accumulated(rain: dict[tuple[int, int], float], month: tuple[int, int], length: int) -> float | None:
+    """Rain over the given number of months ending with this one, if all are known."""
+    values = [rain.get(month_back(month, count)) for count in range(length)]
+    return None if any(value is None for value in values) else sum(values)
+
+
+def drought_record(rain: dict[tuple[int, int], float]) -> tuple[list[dict], dict]:
+    """SPI for every complete month since 1994, and the fitted distributions."""
+    totals = {length: {month: accumulated(rain, month, length) for month in rain} for length in SPI_MONTHS}
+    fits = {
+        f"spi{length}_gamma": {
+            str(calendar_month): gamma_parameters(
+                [
+                    total
+                    for month, total in totals[length].items()
+                    if total is not None and month[1] == calendar_month and in_climatology(month)
+                ]
+            )
+            for calendar_month in range(1, 13)
+        }
+        for length in SPI_MONTHS
+    }
+    series = []
+    for month in sorted(rain):
+        if month[0] < CLIMATOLOGY_START.year:
             continue
-        window_values = values[index + 1 - window : index + 1]
-        if any(value is None for value in window_values):
-            rolled.append(None)
-        else:
-            rolled.append(sum(window_values))
-    return rolled
+        item = {"year": month[0], "month": month[1], "precipitation_mm": rain[month]}
+        for length in SPI_MONTHS:
+            total = totals[length][month]
+            spi = None if total is None else spi_from_params(total, fits[f"spi{length}_gamma"][str(month[1])])
+            item[f"spi{length}"] = None if spi is None else round(spi, 3)
+        item["drought_level"] = drought_class(item["spi3"])
+        series.append(item)
+    return series, fits
+
+
+def drought_summary(rain: dict[tuple[int, int], float], series: list[dict], as_of: date) -> dict:
+    """Latest drought values. The level is unknown when rainfall data is too old."""
+    latest = series[-1] if series else None
+    if latest:
+        year, month = month_back((latest["year"], latest["month"]), -1)
+        if as_of - date(year, month, 1) > timedelta(days=MAX_DROUGHT_AGE_DAYS):
+            latest = None
+    if latest is None:
+        return {
+            "drought_month": None,
+            **{f"spi{length}": None for length in SPI_MONTHS},
+            "rain_3month_mm": None,
+            "rain_3month_normal_mm": None,
+            "drought_level": "unknown",
+        }
+    key = (latest["year"], latest["month"])
+    total = accumulated(rain, key, 3)
+    usual = [accumulated(rain, month, 3) for month in rain if month[1] == key[1] and in_climatology(month)]
+    usual = [value for value in usual if value is not None]
+    return {
+        "drought_month": f"{key[0]}-{key[1]:02d}",
+        **{f"spi{length}": latest[f"spi{length}"] for length in SPI_MONTHS},
+        "rain_3month_mm": None if total is None else round(total, 1),
+        "rain_3month_normal_mm": round(median(usual), 1) if usual else None,
+        "drought_level": latest["drought_level"],
+    }
+
+
+def vegetation_summary(ndvi: dict[tuple[int, int], float], month: str | None) -> dict:
+    """How green the district is in the drought month, compared with other years.
+
+    This is a second opinion from a different satellite. It never sets a level.
+    """
+    summary = {"vegetation_anomaly": None, "vegetation_percent": None, "vegetation_status": "no_data"}
+    if month is None:
+        return summary
+    key = (int(month[:4]), int(month[5:]))
+    usual = [value for item, value in ndvi.items() if item[1] == key[1] and item[0] <= CLIMATOLOGY_END.year]
+    if key not in ndvi or len(usual) < 15 or stdev(usual) == 0:
+        return summary
+    anomaly = (ndvi[key] - mean(usual)) / stdev(usual)
+    status = "normal"
+    if anomaly <= -VEGETATION_LIMIT:
+        status = "below"
+    elif anomaly >= VEGETATION_LIMIT:
+        status = "above"
+    return {
+        "vegetation_anomaly": round(anomaly, 2),
+        "vegetation_percent": round(100 * ndvi[key] / mean(usual)),
+        "vegetation_status": status,
+    }
 
 
 def drought_class(spi: float | None) -> str:
@@ -264,31 +368,6 @@ def river_status(series: list[tuple[date, float]], as_of: date | None) -> str:
     return "used"
 
 
-def month_to_date_climatology(rows: list[dict], year: int, month: int, through_day: int) -> tuple[list, list]:
-    """Climatology totals cut at the same day of the month as the latest data.
-
-    Returns the one-month totals and the three-month totals (two full months
-    plus the cut month) for each climatology year.
-    """
-    totals: dict[tuple[int, int], float] = defaultdict(float)
-    cut: dict[int, float] = defaultdict(float)
-    for row in rows:
-        day = parse_day(row["date"])
-        if not CLIMATOLOGY_START <= day <= CLIMATOLOGY_END:
-            continue
-        precip = to_float(row.get("precipitation_sum")) or 0.0
-        totals[(day.year, day.month)] += precip
-        if day.month == month and day.day <= through_day:
-            cut[day.year] += precip
-    one_month = [cut[item] for item in sorted(cut)]
-    three_month = []
-    for item in sorted(cut):
-        previous = [(item, month - back) if month > back else (item - 1, month - back + 12) for back in (1, 2)]
-        if all(key in totals for key in previous):
-            three_month.append(cut[item] + sum(totals[key] for key in previous))
-    return one_month, three_month
-
-
 def consecutive_dry_days(rows: list[dict], threshold_mm: float = 1.0) -> int:
     """Length of the dry streak that is still running on the last day."""
     streak = 0
@@ -303,74 +382,23 @@ def recent_window(rows: list[dict], days: int) -> list[dict]:
     return rows[-days:] if len(rows) >= days else rows
 
 
-def analyze_location(location: dict, source_break: date | None = None) -> dict:
+def analyze_location(
+    location: dict, rain: dict, ndvi: dict | None = None, source_break: date | None = None
+) -> dict:
     climate_rows = drop_unreported_days(read_csv_gz(CLIMATE_DIR / f"{location['id']}.csv.gz"))
     if not climate_rows:
         raise ValueError(f"No rainfall for {location['id']}. Fix or remove its climate file.")
     discharge_rows = read_csv_gz(DISCHARGE_DIR / f"{location['id']}.csv.gz")
-    monthly = monthly_totals(climate_rows)
-    climate_monthly = [
-        item
-        for item in monthly
-        if CLIMATOLOGY_START <= date(item["year"], item["month"], 1) <= CLIMATOLOGY_END
-    ]
-
-    spi1_params = {}
-    spi3_params = {}
+    as_of = parse_day(climate_rows[-1]["date"])
+    spi_series, spi_fits = drought_record(rain)
+    drought = drought_summary(rain, spi_series, as_of)
     monthly_climatology = {}
     for month in range(1, 13):
-        month_values = [item["precipitation_mm"] for item in climate_monthly if item["month"] == month]
-        spi1_params[str(month)] = gamma_parameters(month_values)
+        values = [value for key, value in rain.items() if key[1] == month and in_climatology(key)]
         monthly_climatology[str(month)] = {
-            "precipitation_mean_mm": round(mean(month_values), 2) if month_values else None,
-            "precipitation_median_mm": round(median(month_values), 2) if month_values else None,
+            "precipitation_mean_mm": round(mean(values), 2) if values else None,
+            "precipitation_median_mm": round(median(values), 2) if values else None,
         }
-    spi3_series = rolling_sum(monthly, "precipitation_mm", 3)
-    spi3_climate_values: dict[int, list[float]] = defaultdict(list)
-    for item, total in zip(monthly, spi3_series):
-        if total is None:
-            continue
-        stamp = date(item["year"], item["month"], 1)
-        if CLIMATOLOGY_START <= stamp <= CLIMATOLOGY_END:
-            spi3_climate_values[item["month"]].append(total)
-    for month in range(1, 13):
-        spi3_params[str(month)] = gamma_parameters(spi3_climate_values[month])
-
-    # An unfinished month is compared with the same days in earlier years, not
-    # with full months, which would make every site look too dry.
-    month_to_date = None
-    if climate_rows:
-        last_day = parse_day(climate_rows[-1]["date"])
-        if last_day.day < calendar.monthrange(last_day.year, last_day.month)[1]:
-            one_month, three_month = month_to_date_climatology(
-                climate_rows, last_day.year, last_day.month, last_day.day
-            )
-            month_to_date = {
-                "year": last_day.year,
-                "month": last_day.month,
-                "through_day": last_day.day,
-                "spi1_gamma": gamma_parameters(one_month),
-                "spi3_gamma": gamma_parameters(three_month),
-            }
-
-    spi_series = []
-    for index, (item, spi3_total) in enumerate(zip(monthly, spi3_series)):
-        params1 = spi1_params[str(item["month"])]
-        params3 = spi3_params[str(item["month"])]
-        if month_to_date and index == len(monthly) - 1:
-            params1, params3 = month_to_date["spi1_gamma"], month_to_date["spi3_gamma"]
-        spi1 = spi_from_params(item["precipitation_mm"], params1)
-        spi3 = spi_from_params(spi3_total, params3) if spi3_total is not None else None
-        spi_series.append(
-            {
-                "year": item["year"],
-                "month": item["month"],
-                "precipitation_mm": item["precipitation_mm"],
-                "spi1": None if spi1 is None else round(spi1, 3),
-                "spi3": None if spi3 is None else round(spi3, 3),
-                "drought_level": drought_class(spi3 if spi3 is not None else spi1),
-            }
-        )
 
     daily_precip = [to_float(row.get("precipitation_sum")) or 0.0 for row in climate_rows]
     climate_daily = [
@@ -392,12 +420,11 @@ def analyze_location(location: dict, source_break: date | None = None) -> dict:
     river = [(day, value) for day, value in discharge_series(discharge_rows) if not source_break or day < source_break]
     climate_discharge = [value for day, value in river if CLIMATOLOGY_START <= day <= CLIMATOLOGY_END]
 
-    latest_climate = climate_rows[-1] if climate_rows else None
+    latest_climate = climate_rows[-1]
     last_30 = recent_window(climate_rows, 30)
     last_90 = recent_window(climate_rows, 90)
     rain_30 = sum(to_float(row.get("precipitation_sum")) or 0.0 for row in last_30)
     rain_90 = sum(to_float(row.get("precipitation_sum")) or 0.0 for row in last_90)
-    latest_month = spi_series[-1] if spi_series else None
     latest_daily_rain = daily_precip[-1] if daily_precip else 0.0
     latest_3day = rain_3day[-1] if rain_3day else 0.0
     rain_p95 = percentile(climate_daily, 0.95) or 0.0
@@ -407,7 +434,7 @@ def analyze_location(location: dict, source_break: date | None = None) -> dict:
     discharge_p90 = percentile(climate_discharge, 0.90)
     discharge_p95 = percentile(climate_discharge, 0.95)
     discharge_p99 = percentile(climate_discharge, 0.99)
-    status = river_status(river, parse_day(latest_climate["date"]) if latest_climate else None)
+    status = river_status(river, as_of)
     latest_river = river[-1] if status == "used" else None
 
     rain_score = max(rain_rank(latest_daily_rain, climate_daily), rain_rank(latest_3day, climate_3day))
@@ -415,7 +442,7 @@ def analyze_location(location: dict, source_break: date | None = None) -> dict:
     flood_score = max(rain_score, discharge_score)
 
     dry_days = consecutive_dry_days(climate_rows)
-    drought_level = latest_month["drought_level"] if latest_month else "unknown"
+    drought_level = drought["drought_level"]
     flood_level = flood_class(flood_score)
     overall = max(
         [drought_level, flood_level],
@@ -445,9 +472,7 @@ def analyze_location(location: dict, source_break: date | None = None) -> dict:
         "climatology": {
             "period": {"start": CLIMATOLOGY_START.isoformat(), "end": CLIMATOLOGY_END.isoformat()},
             "monthly": monthly_climatology,
-            "spi1_gamma": spi1_params,
-            "spi3_gamma": spi3_params,
-            "month_to_date": month_to_date,
+            **spi_fits,
             "daily_rain_p95_mm": None if rain_p95 is None else round(rain_p95, 2),
             "daily_rain_p99_mm": None if rain_p99 is None else round(rain_p99, 2),
             "rain_3day_p95_mm": None if rain3_p95 is None else round(rain3_p95, 2),
@@ -457,26 +482,25 @@ def analyze_location(location: dict, source_break: date | None = None) -> dict:
             "discharge_p99_m3s": None if discharge_p99 is None else round(discharge_p99, 3),
         },
         "latest": {
-            "as_of": latest_climate["date"] if latest_climate else None,
+            "as_of": latest_climate["date"],
             "precipitation_mm": latest_daily_rain,
             "rain_3day_mm": round(latest_3day, 2),
             "rain_30day_mm": round(rain_30, 2),
             "rain_90day_mm": round(rain_90, 2),
-            "tmax_c": to_float(latest_climate.get("temperature_2m_max")) if latest_climate else None,
-            "tmin_c": to_float(latest_climate.get("temperature_2m_min")) if latest_climate else None,
-            "et0_mm": to_float(latest_climate.get("et0_fao_evapotranspiration")) if latest_climate else None,
+            "tmax_c": to_float(latest_climate.get("temperature_2m_max")),
+            "tmin_c": to_float(latest_climate.get("temperature_2m_min")),
+            "et0_mm": to_float(latest_climate.get("et0_fao_evapotranspiration")),
             "river_discharge_m3s": latest_river[1] if latest_river else None,
             "river_discharge_date": latest_river[0].isoformat() if latest_river else None,
             "river_status": status,
-            "spi1": latest_month["spi1"] if latest_month else None,
-            "spi3": latest_month["spi3"] if latest_month else None,
             "consecutive_dry_days": dry_days,
-            "drought_level": drought_level,
+            **drought,
+            **vegetation_summary(ndvi or {}, drought["drought_month"]),
             "flood_level": flood_level,
             "flood_score": round(flood_score, 4),
             "overall_level": overall,
         },
-        "monthly": monthly,
+        "monthly": monthly_totals(climate_rows),
         "spi": spi_series,
         "daily_recent": daily_series,
     }
@@ -488,11 +512,13 @@ def main() -> None:
     snapshot = {
         "generated_on": date.today().isoformat(),
         "method": {
-            "drought": "SPI-3 from monthly precipitation, gamma fit on the 1994-2023 climatology, WMO-style classes. An unfinished month is compared with the same days in earlier years",
+            "drought": "SPI-3 from complete months of CHIRPS v3 rainfall, gamma fit on the 1994-2023 climatology, WMO-style classes",
             "flood": "Percentile rank of daily rain, 3-day rain, and river discharge in the site's own 1994-2023 record; moderate from the 95th, high from the 99th, extreme from the 99.9th percentile",
         },
         "locations": [],
     }
+    rain = read_monthly_table(RAINFALL_PATH)
+    vegetation = read_monthly_table(VEGETATION_PATH)
     rivers = {
         location["id"]: discharge_series(read_csv_gz(DISCHARGE_DIR / f"{location['id']}.csv.gz"))
         for location in catalog["locations"]
@@ -504,7 +530,9 @@ def main() -> None:
     results = {}
     for location in catalog["locations"]:
         print(f"Analyzing {location['id']}...")
-        results[location["id"]] = analyze_location(location, source_break)
+        results[location["id"]] = analyze_location(
+            location, rain.get(location["id"], {}), vegetation.get(location["id"]), source_break
+        )
     # Write only once every site has succeeded, so a failure leaves the old results intact.
     for location in catalog["locations"]:
         result = results[location["id"]]

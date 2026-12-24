@@ -31,15 +31,15 @@ Returns the snapshot date, the method text, risk counts over all sites, and one 
   "generated_on": "2026-12-24",
   "method": { "drought": "...", "flood": "..." },
   "river_source_break": "2026-12-10",
-  "counts": { "low": 24, "moderate": 6, "high": 3, "extreme": 1, "unknown": 0 },
+  "counts": { "low": 19, "moderate": 11, "high": 3, "extreme": 1, "unknown": 0 },
   "locations": [
     {
       "id": "dj-djibouti", "name": "Djibouti", "country": "Djibouti",
       "region": "Djibouti Region", "latitude": 11.5721, "longitude": 43.1456,
       "livelihood": "urban-coastal", "river_name": null,
-      "as_of": "2026-12-15", "spi3": 0.446, "rain_30day_mm": 16.1,
-      "drought_level": "low", "flood_level": "low", "overall_level": "low",
-      "explanation": "Drought is classified from SPI-3 (0.446). ..."
+      "as_of": "2026-12-15", "drought_month": "2026-11", "spi3": -0.744,
+      "drought_level": "moderate", "flood_level": "low", "overall_level": "moderate",
+      "explanation": "Drought is classified from SPI-3 (-0.744) for the three months to 2026-11. ..."
     }
   ]
 }
@@ -73,19 +73,21 @@ Reads `data/processed/<id>/analysis.json` and the latest stored assessment. Retu
     "rain_30day_mm": 16.1, "rain_90day_mm": 76.1, "tmax_c": 29.0,
     "tmin_c": 22.9, "et0_mm": 4.63, "river_discharge_m3s": null,
     "river_discharge_date": null, "river_status": "no_series",
-    "spi1": 0.523, "spi3": 0.446,
-    "consecutive_dry_days": 4, "drought_level": "low",
-    "flood_level": "low", "flood_score": 0.0, "overall_level": "low"
+    "drought_month": "2026-11", "spi1": -0.705, "spi3": -0.744, "spi6": -1.448, "spi12": -1.055,
+    "rain_3month_mm": 14.8, "rain_3month_normal_mm": 29.8,
+    "vegetation_anomaly": null, "vegetation_percent": null, "vegetation_status": "no_data",
+    "consecutive_dry_days": 4, "drought_level": "moderate",
+    "flood_level": "low", "flood_score": 0.0, "overall_level": "moderate"
   },
-  "climatology": { "period": {}, "monthly": {}, "spi1_gamma": {}, "spi3_gamma": {}, "month_to_date": {}, "daily_rain_p95_mm": 0.0, "...": "..." },
+  "climatology": { "period": {}, "monthly": {}, "spi1_gamma": {}, "spi3_gamma": {}, "spi6_gamma": {}, "spi12_gamma": {}, "daily_rain_p95_mm": 0.0, "...": "..." },
   "monthly": [{ "year": 2024, "month": 1, "precipitation_mm": 0.0, "et0_mm": 0.0, "water_balance_mm": 0.0, "tmax_c": 0.0, "tmin_c": 0.0, "days": 31 }],
-  "spi": [{ "year": 2024, "month": 1, "precipitation_mm": 0.0, "spi1": -0.2, "spi3": 0.1, "drought_level": "low" }],
+  "spi": [{ "year": 2024, "month": 1, "precipitation_mm": 0.0, "spi1": -0.2, "spi3": 0.1, "spi6": 0.0, "spi12": 0.2, "drought_level": "low" }],
   "daily_recent": [{ "date": "2026-12-15", "precipitation_mm": 0.0, "rain_3day_mm": 0.2, "tmax_c": 29.0, "tmin_c": 22.9, "et0_mm": 4.63, "river_discharge_m3s": null }],
   "assessment": { "id": 1, "location_id": "dj-djibouti", "...": "stored assessment" }
 }
 ```
 
-`monthly` and `spi` are cut to the last 36 entries. `daily_recent` holds up to 365 days. `assessment` is the stored SQLAlchemy row serialised by FastAPI; the schema `app/schemas/assessment.py` exists but this route does not use it as a response model.
+`monthly` and `spi` are cut to the last 36 entries. `monthly` comes from the daily source and `spi` from CHIRPS, so their rain totals differ. `vegetation_status` is `below`, `normal`, `above`, or `no_data`. `daily_recent` holds up to 365 days. `assessment` is the stored SQLAlchemy row serialised by FastAPI; the schema `app/schemas/assessment.py` exists but this route does not use it as a response model.
 
 ## GET /alerts
 
@@ -116,6 +118,24 @@ The offline IGAD and neighbour country polygons from `data/geo/igad_countries.ge
 ## GET /sources
 
 The contents of `data/catalog/sources.json`: runtime policy, climatology and observation periods, and source citations with licences.
+
+## GET /validation
+
+The contents of `data/processed/validation.json`: how past levels compare with recorded events. `flood`, `drought_vegetation`, and `drought_emergencies` share one shape.
+
+```json
+{
+  "generated_on": "2026-12-24",
+  "flood": {
+    "events": 139, "ordinary_periods": 3780,
+    "separation": 0.6, "separation_range": [0.56, 0.64],
+    "levels": { "moderate": { "caught": 0.791, "ordinary": 0.604 }, "...": {} }
+  },
+  "drought_vegetation": {}, "drought_emergencies": {}
+}
+```
+
+`caught` is the share of events at which the level was reached and `ordinary` the share of comparable periods without an event. `separation` is the chance that an event scores above an ordinary period, with a 95% range. [Methodology](methodology.md#validation) explains the comparisons.
 
 ## Errors
 

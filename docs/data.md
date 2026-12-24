@@ -6,7 +6,7 @@ After the archive is in the repository, the API and dashboard read local files o
 
 ## Catalogs
 
-- `data/catalog/locations.json` — 34 sites with id, name, country, region, latitude, longitude, and livelihood. Thirteen sites also have `river_name` plus `river_latitude` and `river_longitude` snapped onto a nearby GloFAS channel. Sites without those fields have no river series. The coordinates are GloFAS cell centres. On 2026-12-24 the points for Gode, Semera, Gambela, Mandera, and Kismayo were moved by up to two cells onto the real channel; the earlier points carried almost no water.
+- `data/catalog/locations.json` — 34 sites with id, name, country, region, latitude, longitude, and livelihood. `vegetation_area` names the district used for vegetation. Thirteen sites also have `river_name` plus `river_latitude` and `river_longitude` snapped onto a nearby GloFAS channel. Sites without those fields have no river series. The coordinates are GloFAS cell centres. On 2026-12-24 the points for Gode, Semera, Gambela, Mandera, and Kismayo were moved by up to two cells onto the real channel; the earlier points carried almost no water.
 - `data/catalog/sources.json` — runtime policy, climatology period (1994-01-01 to 2023-12-31), observation period (1994-01-01 to 2026-12-15), and source citations with licences.
 
 ## Climate
@@ -22,6 +22,26 @@ Sources:
 
 Both products are open. The period starts in 1994, and all files run to 2026-12-15, so the 1994–2023 climatology has thirty years before the recent window.
 
+These daily files drive the flood level and the dry-day count. Drought uses the monthly table below.
+
+## Monthly rainfall
+
+File: `data/raw/chirps_monthly.csv`, one row per month from January 1993 and one column per site, in mm.
+
+Source: CHIRPS v3.0 from the Climate Hazards Center, which combines satellite estimates with rain gauges on a 0.05° grid. Each value is the mean of the 5 × 5 land cells around the site. The newest months are preliminary and are replaced on the next refresh.
+
+## Vegetation
+
+File: `data/raw/vegetation_monthly.csv`, monthly mean NDVI from July 2002 for 29 sites.
+
+Source: WFP subnational vegetation data from NASA MODIS, published on the Humanitarian Data Exchange. The district for each site is `vegetation_area` in the catalog, found by placing the site in the official boundaries. It is a district, or a region where the source has no district. Five sites have no match.
+
+## Recorded events
+
+Files: `data/validation/recorded_floods.csv` and `data/validation/recorded_droughts.csv`. They are used only to check the levels.
+
+Floods come from the Dartmouth Flood Observatory (to 2019) and GLIDE. A flood is kept when its description names a monitored place, and reports within 21 days of each other are merged. Droughts are GLIDE drought notices per country, with notices within 270 days counted as one emergency.
+
 ## River discharge
 
 Files: `data/raw/discharge/<location-id>.csv.gz` (13 files).
@@ -36,33 +56,52 @@ Source: Open-Meteo Flood API, GloFAS v4. Discharge is stored only for sites wher
 
 ## Raw manifest
 
-`data/raw/manifest.json` records, per site, where the climate series came from and whether a discharge series exists, with record counts and dates. Entries for cached files are kept when the script runs again. It is written by `scripts/download_open_data.py`.
+`data/raw/manifest.json` records, per site, where the climate series came from and whether a discharge series exists, with record counts and dates. It is written by `scripts/download_open_data.py`.
 
 ## Processed outputs
 
 `scripts/analyze_climate.py` writes:
 
-- `data/processed/<location-id>/analysis.json` — keys: `location_id`, `climatology`, `latest`, `monthly` (all months from 1994), `spi` (same length), `daily_recent` (last 365 days)
+- `data/processed/<location-id>/analysis.json` — keys: `location_id`, `climatology`, `latest`, `monthly` (all months from 1994, from the daily source), `spi` (all complete months from 1994, from CHIRPS), `daily_recent` (last 365 days)
+- `data/processed/validation.json` — written by `scripts/validate_levels.py`
 - `data/processed/snapshot.json` — `generated_on`, `method`, `river_source_break`, and one card per site (catalog fields plus `latest`)
 
 The snapshot `generated_on` is the day the script ran (2026-12-24 for the current archive). Site `as_of` is the last climate day available (2026-12-15).
 
-Current snapshot counts: 24 low, 6 moderate, 3 high, 1 extreme.
+Current snapshot counts: 19 low, 11 moderate, 3 high, 1 extreme.
 
 ## Rebuild steps
 
 ```bash
-python scripts/download_open_data.py   # contacts NASA POWER and Open-Meteo Flood API
-python scripts/analyze_climate.py      # local only
+.venv/bin/pip install -r scripts/requirements.txt    # once
+
+.venv/bin/python scripts/download_open_data.py       # daily climate and rivers
+.venv/bin/python scripts/download_monthly_data.py    # CHIRPS rainfall and vegetation
+.venv/bin/python scripts/analyze_climate.py          # local only
+.venv/bin/python scripts/validate_levels.py          # local only
 ```
+
+Both download scripts add new dates to the existing files and replace recent provisional values: the last 120 days, or the last three months of CHIRPS. If one provider fails, the daily script keeps that site's old file, continues, lists what is missing, and exits with an error. Run it again before publishing, or sites will end on different dates.
+
+Open-Meteo has a daily request limit per network address. On a shared address it can already be used up; try again the next day.
+
+Run `scripts/download_event_records.py` only to rebuild the event lists. They change rarely.
 
 Then restart the API. The startup refresh adds assessments with a new `as_of` date and replaces stored ones whose result has changed.
 
 ## Known gaps
 
-The scripts cannot yet refresh existing files, use fixed end dates, and cannot rebuild the ERA5 files. To rebuild the boundaries, first download Natural Earth 1:110m Admin 0 countries to `data/geo/ne_110m_admin_0_countries.geojson`. See [Status and known gaps](status.md) for the full list.
+To rebuild the boundaries, first download Natural Earth 1:110m Admin 0 countries to `data/geo/ne_110m_admin_0_countries.geojson`. See [Status and known gaps](status.md) for the full list.
 
 ## Citation
+
+Funk, C. et al. (2026). The Climate Hazards Center Infrared Precipitation with Stations, Version 3. Scientific Data 13, 718. https://doi.org/10.1038/s41597-026-07096-4
+
+World Food Programme. Subnational NDVI, from NASA MODIS, through the Humanitarian Data Exchange (CC BY).
+
+Brakenridge, G. R. Global Active Archive of Large Flood Events. Dartmouth Flood Observatory (CC BY).
+
+GLIDE disaster events, through the Humanitarian Data Exchange (CC BY-IGO).
 
 Zippenfenig, P. (2023). Open-Meteo.com Weather API. Zenodo. https://doi.org/10.5281/ZENODO.7970649
 

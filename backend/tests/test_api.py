@@ -22,6 +22,8 @@ def test_health_and_overview_are_offline():
         assert "spi" in analysis.json()
         alerts = client.get("/alerts")
         assert alerts.status_code == 200
+        checks = client.get("/validation").json()
+        assert {"flood", "drought_vegetation", "drought_emergencies"} <= set(checks)
         countries = client.get("/geo/countries")
         assert countries.status_code == 200
         assert countries.json()["features"]
@@ -50,3 +52,16 @@ def test_restart_does_not_duplicate_assessments_or_alerts():
         assert len(client.get("/locations").json()) == 34
     count = asyncio.run(count_assessments())
     assert count == 34
+
+
+def test_missing_validation_file_is_a_clear_404(monkeypatch):
+    from app.api import routes_overview
+
+    def missing():
+        raise FileNotFoundError
+
+    monkeypatch.setattr(routes_overview, "load_validation", missing)
+    with TestClient(app) as client:
+        response = client.get("/validation")
+    assert response.status_code == 404
+    assert "validate_levels.py" in response.json()["detail"]

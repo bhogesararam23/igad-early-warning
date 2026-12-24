@@ -3,7 +3,7 @@ import copy
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
+from sqlalchemy import delete, event
 
 from app.data.store import load_analysis
 from app.db.session import async_session_maker
@@ -12,7 +12,7 @@ from app.models import Alert, Assessment
 from app.services import assessment as service
 from app.services.assessment import explain
 
-SITE = "dj-djibouti"
+SITE = "er-asmara"  # low for both hazards in the current snapshot
 
 
 async def forget_site():
@@ -87,7 +87,40 @@ def test_result_is_withdrawn_when_the_archive_ends_earlier(archive):
 
 
 def test_explanation_never_shows_none():
-    latest = {"spi3": None, "spi1": -0.4, "flood_score": 0.1}
-    assert "SPI-1 (-0.4)" in explain(latest, {})
-    assert "None" not in explain(latest, {})
-    assert "None" not in explain({"spi3": None, "spi1": None, "flood_score": 0.0}, {})
+    known = explain({"spi3": -0.4, "drought_month": "2026-11", "flood_score": 0.1}, {})
+    assert "SPI-3 (-0.4) for the three months to 2026-11" in known
+    missing = explain({"spi3": None, "drought_month": None, "flood_score": 0.0}, {})
+    assert "not classified" in missing
+    assert "None" not in known + missing
+
+
+def test_corrected_vegetation_or_rain_values_replace_the_stored_ones(archive):
+    archive.update(drought_level="high", overall_level="high", spi3=-1.2, vegetation_status="below")
+    assert "supports this warning" in site_alerts()[0]["generated_message"]
+    archive.update(vegetation_status="above")
+    messages = [alert["generated_message"] for alert in site_alerts()]
+    assert len(messages) == 1
+    assert "above normal" in messages[0]
+
+
+def test_overview_reads_only_the_newest_assessments(archive):
+    archive.update(as_of="2026-12-01")
+    site_level()
+    archive.clear()
+    site_level()
+
+    loaded = []
+
+    def count(row, _):
+        loaded.append(row.as_of)
+
+    async def newest():
+        async with async_session_maker() as session:
+            return (await service.latest_assessments(session))[SITE].as_of
+
+    event.listen(Assessment, "load", count)
+    try:
+        assert asyncio.run(newest()) == "2026-12-15"
+    finally:
+        event.remove(Assessment, "load", count)
+    assert len(loaded) == 34

@@ -21,9 +21,10 @@ The core of the project. For each site it reads the raw files and writes `analys
 | Step | Functions |
 | --- | --- |
 | Read and clean | `read_csv_gz`, `to_float`, `drop_unreported_days` |
-| Monthly rain | `monthly_totals`, `rolling_sum` |
+| Monthly rain | `read_monthly_table` loads CHIRPS, `accumulated` adds up months |
 | Drought index | `gamma_parameters` fits normal rainfall, `spi_from_params` scores a total against it |
-| Unfinished months | `month_to_date_climatology` cuts past years at the same day of the month |
+| Drought result | `drought_record` for every month, `drought_summary` for the latest |
+| Second opinion | `vegetation_summary` |
 | Flood score | `percentile_rank`, `rain_rank` |
 | River checks | `find_source_break` looks across all rivers, `river_status` judges one |
 | Levels | `drought_class`, `flood_class` |
@@ -33,7 +34,19 @@ The core of the project. For each site it reads the raw files and writes `analys
 
 ### `download_open_data.py`
 
-Fetches climate from NASA POWER and river flow from the Open-Meteo Flood API, with retries and pauses for rate limits. It skips files that already exist and records where each file came from in `data/raw/manifest.json`.
+Brings the daily climate files (NASA POWER or ERA5, whichever the site already uses) and river files up to date, with retries and pauses for rate limits. `fetch_start` decides how far back to go and `merge_rows` combines old and new days. Sources are recorded in `data/raw/manifest.json`.
+
+### `download_monthly_data.py`
+
+Does the same for CHIRPS rainfall and vegetation. It needs `scripts/requirements.txt`.
+
+### `validate_levels.py`
+
+Compares past levels with recorded floods, declared droughts, and vegetation. It reuses the functions in `analyze_climate.py`, except that `flood_scores` recalculates the flood score for every day at once. Change it whenever the flood rule changes.
+
+### `download_event_records.py`
+
+Builds the event lists used by the validation. Place-name spellings are in `SPELLINGS`.
 
 ### `filter_igad_geojson.py`
 
@@ -77,6 +90,7 @@ React with Vite and Tailwind CSS, in `frontend/src`.
 | `App.jsx` | Header and routes |
 | `api/client.js` | Every call to the API |
 | `pages/` | One file per screen. Each loads its own data. |
+| `lib/risk.js` | Sorting, filtering, counting, and data age |
 | `components/RegionMap.jsx` | Draws the map as plain SVG, with no map library or tiles |
 | `components/RiskTrendChart.jsx` | Line chart, built on Recharts |
 | `components/RiskBadge.jsx` | Level label and its colours |
@@ -89,19 +103,21 @@ In development, Vite forwards `/api` to port 8000. The colours for each level ar
 | File in `backend/tests` | Covers |
 | --- | --- |
 | `test_spi.py` | Drought index and level boundaries |
-| `test_analysis.py` | Unfinished months, flood scoring, river checks, map countries |
+| `test_analysis.py` | Complete months, vegetation, flood scoring, river checks, map countries |
 | `test_refresh.py` | Corrected results, hidden past alerts, explanation text |
 | `test_api.py` | Endpoints and restart without duplicates |
 | `test_alerts.py` | Alert wording |
-| `test_download.py` | Source records when a download fails half way |
+| `test_download.py` | Updating files, provider failures, event matching, validation maths |
 
-The tests use a temporary database, `data/test_igad.db`, and never touch yours.
+The dashboard logic in `frontend/src/lib/risk.js` is tested by `risk.test.js` next to it, with `npm test`.
+
+The backend tests use a temporary database, `data/test_igad.db`, and never touch yours.
 
 ## Common changes
 
 **Change a threshold.** Edit the constant in `analyze_climate.py`, except the drought limits, which are inside `drought_class`. Update the tests, `docs/methodology.md`, and the dashboard's Methodology page. Run the analysis script and restart the API.
 
-**Add a site.** Add it to `data/catalog/locations.json`, run the download script, run the analysis script, then restart the API. For a site with a river, set `river_latitude` and `river_longitude` to the centre of a GloFAS cell on the channel, and confirm that `river_status` is `used`. `test_api.py` checks for exactly 34 sites, so update it too.
+**Add a site.** Add it to `data/catalog/locations.json`, run both download scripts, the analysis script, and the validation script, then restart the API. For a site with a river, set `river_latitude` and `river_longitude` to the centre of a GloFAS cell on the channel, and confirm that `river_status` is `used`. `test_api.py` checks for exactly 34 sites, so update it too.
 
 **Change alert wording.** Edit `alerts/composer.py`. Alerts already in the database keep their old wording until their result changes or the database is deleted.
 

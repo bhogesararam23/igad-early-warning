@@ -21,9 +21,10 @@ Working now:
 
 - [x] 34 monitoring sites in all eight IGAD member states
 - [x] Vendored daily climate and river-discharge archives (1994–2026)
-- [x] SPI-1 and SPI-3 drought classes from a 1994–2023 gamma climatology
+- [x] Drought classes from CHIRPS v3 rainfall and SPI-3, with SPI-1, SPI-6, and SPI-12 for context
+- [x] Satellite vegetation as a second opinion on every drought level
+- [x] Levels checked against recorded floods, drought emergencies, and vegetation
 - [x] Local-percentile flood scoring from rainfall and GloFAS discharge
-- [x] Month-to-date SPI, so an unfinished month is not read as drought
 - [x] River checks for dry cells, drifting records, stale values, and upstream model changes
 - [x] Plain-language alert text from local templates
 - [x] FastAPI service over SQLite and the processed snapshot
@@ -31,31 +32,33 @@ Working now:
 - [x] Alembic migration matching the current models
 - [x] Startup refresh: new dates are added and corrected results replaced, without duplicates
 - [x] Backend tests for SPI, flood scoring, river checks, alerts, refresh, and the offline API
-- [x] CI that runs backend tests and the frontend build
+- [x] Download scripts that extend existing files
+- [x] Alerts sorted by severity with filters, separate rain and river charts, a data-age notice, and a map usable by keyboard
+- [x] CI that runs all tests and the frontend build
 
 Known limits:
 
 - The snapshot is refreshed by a maintainer, not on a schedule.
-- The download script does not refresh cached files and never fetches ERA5.
 - There is no forecast, only a watch based on the latest observations.
 - There is no notification delivery, login, or operator workflow.
-- Scores are compared against local percentiles, not calibrated against past events.
+- Flood levels match recorded floods only weakly.
 - See [docs/status.md](docs/status.md) for the full list.
 
 ## Future
 
 ### Phase 1 — Scheduled refresh and data quality
 
-- [ ] Download script that updates existing files, uses the current date, and covers ERA5 sites
+- [x] Download scripts that update existing files, use the current date, and cover ERA5 sites
 - [ ] Scheduled archive refresh and snapshot rebuild
 - [ ] Data freshness and completeness flags per site
-- [ ] Checks for gaps, mixed sources, and long-term drift in rainfall records
+- [ ] Automatic checks for gaps and long-term drift in rainfall records
 - [ ] Refresh status in the API and dashboard
 
 ### Phase 2 — Better risk intelligence
 
-- [ ] Calibrate drought and flood classes against recorded past events
-- [ ] Season-aware flood ranks and longer drought indices (SPI-6, SPI-12)
+- [x] Test drought and flood classes against recorded past events
+- [ ] A better flood signal: rain upstream, soil moisture, season-aware ranks, tested on events kept aside
+- [x] Longer drought indices (SPI-6, SPI-12)
 - [ ] Seasonal outlook where the thirty-year record supports it
 - [ ] Confidence notes that state sample size and data source
 - [ ] Combined hazard score with clear reasoning for every class
@@ -66,7 +69,6 @@ Known limits:
 - [ ] Site and country subscriptions
 - [ ] Email or messenger delivery for alerts
 - [ ] Multilingual warning text
-- [ ] Separate rain and river charts, alerts sorted by severity
 - [ ] Better mobile layout and accessibility
 
 ### Phase 4 — Operations

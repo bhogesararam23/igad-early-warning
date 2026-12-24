@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import { getSources } from '../api/client';
+import ValidationTable from '../components/ValidationTable';
+import { getSources, getValidation } from '../api/client';
 
 export default function MethodologyPage() {
   const [sources, setSources] = useState(null);
+  const [validation, setValidation] = useState(null);
 
   useEffect(() => {
     getSources().then(setSources).catch(() => setSources({ sources: [] }));
+    getValidation().then(setValidation).catch(() => setValidation(null));
   }, []);
 
   return (
@@ -18,11 +21,15 @@ export default function MethodologyPage() {
       </p>
       <h3 className="text-xl font-semibold">Drought</h3>
       <p>
-        Daily rainfall is aggregated to months. A gamma distribution is fitted to each calendar month
-        over the 1994–2023 climatology, including the observed frequency of dry months. SPI-1 and SPI-3
-        are the standardized anomalies from that fit. SPI-3 at or below −1.0 is high drought stress;
-        −1.5 and below is extreme. A month that is not finished yet is compared with the same days in
-        earlier years, not with full months.
+        Drought uses monthly rainfall from CHIRPS, which combines satellites with rain gauges. A gamma
+        distribution is fitted to each calendar month over the 1994–2023 climatology, including the
+        observed frequency of dry months. SPI-3 compares the last three complete months with the same
+        months in those years. At or below −1.0 is high drought stress; −1.5 and below is extreme.
+        SPI-6 and SPI-12 show longer dry spells but do not set the level.
+      </p>
+      <p>
+        Vegetation seen by satellite is shown as a second opinion. It is measured separately from
+        rainfall, so agreement makes a drought warning more credible. It never changes the level.
       </p>
       <h3 className="text-xl font-semibold">Flood</h3>
       <p>
@@ -37,6 +44,36 @@ export default function MethodologyPage() {
         too much to be compared over time, when the upstream model changed, or when the last value is
         more than 10 days old. The site page then says so and only rainfall counts.
       </p>
+      {validation && (
+        <>
+          <h3 className="text-xl font-semibold">How well it matches real events</h3>
+          <p>
+            Past levels were compared with recorded floods, declared droughts, and measured vegetation. A
+            useful level is reached often in the first column and rarely in the second.
+          </p>
+          <ValidationTable
+            title="Drought level against stressed vegetation"
+            eventLabel="Vegetation stressed"
+            ordinaryLabel="Vegetation not stressed"
+            unit="months of stressed vegetation at 29 sites"
+            result={validation.drought_vegetation}
+          />
+          <ValidationTable
+            title="Drought level against declared drought emergencies"
+            eventLabel="Before a declaration"
+            ordinaryLabel="Other times"
+            unit="declarations"
+            result={validation.drought_emergencies}
+          />
+          <ValidationTable
+            title="Flood level against recorded floods"
+            eventLabel="Around a recorded flood"
+            ordinaryLabel="Same weeks, other years"
+            unit="floods"
+            result={validation.flood}
+          />
+        </>
+      )}
       <h3 className="text-xl font-semibold">Alerts</h3>
       <p>
         Alert text is generated locally from the assessment numbers and a recommended action. No hosted

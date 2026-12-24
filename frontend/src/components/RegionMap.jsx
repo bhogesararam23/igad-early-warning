@@ -41,7 +41,7 @@ export default function RegionMap({ geojson, locations, selectedId, onSelect }) 
   const height = 720;
   return (
     <div className="bg-sand-900 rounded-2xl p-3 shadow-inner">
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img" aria-label="IGAD risk map">
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="group" aria-label="Risk map of the IGAD region">
         <rect width={width} height={height} fill="#1c1917" />
         {(geojson?.features || []).map((feature) => (
           <path
@@ -56,7 +56,15 @@ export default function RegionMap({ geojson, locations, selectedId, onSelect }) 
           const [x, y] = project(location.longitude, location.latitude, width, height);
           const selected = location.id === selectedId;
           return (
-            <g key={location.id} onClick={() => onSelect(location.id)} className="cursor-pointer">
+            <g
+              key={location.id}
+              role="link"
+              tabIndex={0}
+              aria-label={`${location.name}, ${location.country}: ${location.overall_level} risk`}
+              onClick={() => onSelect(location.id)}
+              onKeyDown={(event) => event.key === 'Enter' && onSelect(location.id)}
+              className="map-site cursor-pointer"
+            >
               <circle
                 cx={x}
                 cy={y}

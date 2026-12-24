@@ -14,6 +14,13 @@ FLOOD_ACTIONS = {
 }
 
 
+VEGETATION_CLAUSES = {
+    "below": "Vegetation in the area is also below normal, which supports this warning.",
+    "normal": "Vegetation in the area is still close to normal.",
+    "above": "Vegetation in the area is above normal, so check local conditions before acting.",
+}
+
+
 def compose_alert(location_id: str, hazard_type: str, assessment: dict) -> tuple[str, dict]:
     location = catalog_location(location_id) or {"name": location_id, "country": ""}
     name = location["name"]
@@ -21,14 +28,13 @@ def compose_alert(location_id: str, hazard_type: str, assessment: dict) -> tuple
     if hazard_type == "drought":
         level = assessment["drought_level"]
         spi = assessment.get("spi3")
-        rain_30 = assessment.get("rain_30day_mm")
-        dry_days = assessment.get("consecutive_dry_days")
         action = DROUGHT_ACTIONS.get(level, "Continue monitoring rainfall and water availability.")
+        vegetation = VEGETATION_CLAUSES.get(assessment.get("vegetation_status"))
         message = (
             f"{name}, {country} is under {level} drought stress. "
-            f"The 3-month rainfall index (SPI-3) is {spi if spi is not None else 'unavailable'}, "
-            f"with {rain_30} mm of rain over the last 30 days and {dry_days} consecutive dry "
-            f"{'day' if dry_days == 1 else 'days'}. "
+            f"The three months to {assessment['drought_month']} brought {assessment['rain_3month_mm']} mm of rain, "
+            f"against {assessment['rain_3month_normal_mm']} mm in a normal year (SPI-3 {spi}). "
+            f"{vegetation + ' ' if vegetation else ''}"
             f"{action}"
         )
     else:

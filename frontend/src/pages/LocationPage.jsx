@@ -12,6 +12,12 @@ const RIVER_NOTES = {
   stale: 'Not used: no recent value',
 };
 
+const VEGETATION_NOTES = {
+  below: 'below normal',
+  normal: 'near normal',
+  above: 'above normal',
+};
+
 export default function LocationPage() {
   const { locationId } = useParams();
   const [payload, setPayload] = useState(null);
@@ -41,9 +47,8 @@ export default function LocationPage() {
   }));
   const spiSeries = spi.map((row) => ({
     label: `${row.year}-${String(row.month).padStart(2, '0')}`,
-    spi1: row.spi1,
     spi3: row.spi3,
-    precipitation_mm: row.precipitation_mm,
+    spi12: row.spi12,
   }));
 
   return (
@@ -57,33 +62,40 @@ export default function LocationPage() {
           </div>
           <RiskBadge riskLevel={latest.overall_level} />
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-5">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-5">
           <Stat label="Drought" value={<RiskBadge riskLevel={latest.drought_level} />} />
           <Stat label="Flood" value={<RiskBadge riskLevel={latest.flood_level} />} />
-          <Stat label="SPI-3" value={latest.spi3 ?? 'n/a'} />
+          <Stat label="3-month rain" value={latest.rain_3month_mm != null ? `${latest.rain_3month_mm} mm (normal ${latest.rain_3month_normal_mm})` : 'n/a'} />
+          <Stat label="SPI-3 / 6 / 12" value={[latest.spi3, latest.spi6, latest.spi12].map((value) => value?.toFixed(1) ?? 'n/a').join(' / ')} />
+          <Stat label="Vegetation" value={latest.vegetation_percent != null ? `${latest.vegetation_percent}%, ${VEGETATION_NOTES[latest.vegetation_status]}` : 'No data for this district'} />
           <Stat label="Dry days" value={latest.consecutive_dry_days} />
-          <Stat label="Daily rain" value={`${latest.precipitation_mm} mm`} />
+          <Stat label="Latest daily rain" value={`${latest.precipitation_mm} mm`} />
           <Stat label="3-day rain" value={`${latest.rain_3day_mm} mm`} />
-          <Stat label="30-day rain" value={`${latest.rain_30day_mm} mm`} />
           <Stat label="River flow" value={latest.river_discharge_m3s != null ? `${latest.river_discharge_m3s} m³/s (${latest.river_discharge_date})` : RIVER_NOTES[latest.river_status] ?? RIVER_NOTES.no_series} />
         </div>
-        <p className="text-sm text-stone-600 mt-4">Assessment date {latest.as_of}. All values come from the vendored open archive.</p>
+        <p className="text-sm text-stone-600 mt-4">Drought covers the three months to {latest.drought_month ?? 'n/a'}; flood values are for {latest.as_of}. Vegetation is a second opinion and does not change the level. All values come from the vendored open archive.</p>
       </div>
       <RiskTrendChart
-        title="Rainfall and river discharge, last 12 months"
+        title="Rainfall, last 12 months (mm)"
         data={rainSeries}
         lines={[
-          { key: 'precipitation_mm', name: 'Daily rain (mm)', color: '#0369a1' },
-          { key: 'rain_3day_mm', name: '3-day rain (mm)', color: '#b45309' },
-          { key: 'river_discharge_m3s', name: 'Discharge (m³/s)', color: '#0f766e' },
+          { key: 'precipitation_mm', name: 'Daily rain', color: '#0369a1' },
+          { key: 'rain_3day_mm', name: '3-day rain', color: '#b45309' },
         ]}
       />
+      {rainSeries.some((row) => row.river_discharge_m3s != null) && (
+        <RiskTrendChart
+          title={`${location.river_name} discharge, last 12 months (m³/s)`}
+          data={rainSeries}
+          lines={[{ key: 'river_discharge_m3s', name: 'Discharge', color: '#0f766e' }]}
+        />
+      )}
       <RiskTrendChart
-        title="Standardized Precipitation Index"
+        title="Rainfall index by month (below −1 is dry, above 1 is wet)"
         data={spiSeries}
         lines={[
           { key: 'spi3', name: 'SPI-3', color: '#9a3412' },
-          { key: 'spi1', name: 'SPI-1', color: '#a16207' },
+          { key: 'spi12', name: 'SPI-12', color: '#0369a1' },
         ]}
       />
       <section>
