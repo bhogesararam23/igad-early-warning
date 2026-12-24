@@ -1,6 +1,6 @@
 from datetime import datetime, UTC
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.alerts.composer import compose_alert
@@ -120,7 +120,16 @@ async def persist_assessments(db: AsyncSession) -> list[Assessment]:
 
 async def latest_assessments(db: AsyncSession) -> dict[str, Assessment]:
     """The most recent assessment of every site, read in one query."""
-    rows = await db.execute(select(Assessment).order_by(Assessment.as_of, Assessment.id))
+    newest = (
+        select(Assessment.location_id, func.max(Assessment.as_of).label("as_of"))
+        .group_by(Assessment.location_id)
+        .subquery()
+    )
+    rows = await db.execute(
+        select(Assessment)
+        .join(newest, (Assessment.location_id == newest.c.location_id) & (Assessment.as_of == newest.c.as_of))
+        .order_by(Assessment.id)
+    )
     return {row.location_id: row for row in rows.scalars()}
 
 

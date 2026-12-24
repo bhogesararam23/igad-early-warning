@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.data.store import load_geojson, load_snapshot, load_sources, load_validation
@@ -50,7 +50,10 @@ async def get_sources():
 @router.get("/validation")
 async def get_validation():
     """How past levels compare with recorded floods, droughts, and vegetation."""
-    return load_validation()
+    try:
+        return load_validation()
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Run scripts/validate_levels.py first") from exc
 
 
 @router.get("/health")

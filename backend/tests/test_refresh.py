@@ -3,7 +3,7 @@ import copy
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete
+from sqlalchemy import delete, event
 
 from app.data.store import load_analysis
 from app.db.session import async_session_maker
@@ -101,3 +101,26 @@ def test_corrected_vegetation_or_rain_values_replace_the_stored_ones(archive):
     messages = [alert["generated_message"] for alert in site_alerts()]
     assert len(messages) == 1
     assert "above normal" in messages[0]
+
+
+def test_overview_reads_only_the_newest_assessments(archive):
+    archive.update(as_of="2026-12-01")
+    site_level()
+    archive.clear()
+    site_level()
+
+    loaded = []
+
+    def count(row, _):
+        loaded.append(row.as_of)
+
+    async def newest():
+        async with async_session_maker() as session:
+            return (await service.latest_assessments(session))[SITE].as_of
+
+    event.listen(Assessment, "load", count)
+    try:
+        assert asyncio.run(newest()) == "2026-12-15"
+    finally:
+        event.remove(Assessment, "load", count)
+    assert len(loaded) == 34

@@ -7,7 +7,7 @@ function verdict(separation) {
   return 'Weak match: do not rely on this level alone';
 }
 
-export default function ValidationTable({ title, eventLabel, ordinaryLabel, result }) {
+export default function ValidationTable({ title, eventLabel, ordinaryLabel, unit, result }) {
   return (
     <figure className="bg-white/85 border border-sand-200 rounded-xl p-4">
       <figcaption className="font-semibold mb-2">{title}</figcaption>
@@ -30,7 +30,7 @@ export default function ValidationTable({ title, eventLabel, ordinaryLabel, resu
         </tbody>
       </table>
       <p className="text-sm text-stone-600 mt-2">
-        <strong>{verdict(result.separation)}.</strong> Based on {result.events} events. Separation score {result.separation.toFixed(2)} (likely range{' '}
+        <strong>{verdict(result.separation)}.</strong> Based on {result.events} {unit}. Separation score {result.separation.toFixed(2)} (likely range{' '}
         {result.separation_range.map((value) => value.toFixed(2)).join(' to ')}), where 0.50 is a coin toss and 1.00 is perfect.
       </p>
     </figure>

@@ -55,18 +55,21 @@ export default function MethodologyPage() {
             title="Drought level against stressed vegetation"
             eventLabel="Vegetation stressed"
             ordinaryLabel="Vegetation not stressed"
+            unit="months of stressed vegetation at 29 sites"
             result={validation.drought_vegetation}
           />
           <ValidationTable
             title="Drought level against declared drought emergencies"
             eventLabel="Before a declaration"
             ordinaryLabel="Other times"
+            unit="declarations"
             result={validation.drought_emergencies}
           />
           <ValidationTable
             title="Flood level against recorded floods"
             eventLabel="Around a recorded flood"
             ordinaryLabel="Same weeks, other years"
+            unit="floods"
             result={validation.flood}
           />
         </>

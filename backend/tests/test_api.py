@@ -52,3 +52,16 @@ def test_restart_does_not_duplicate_assessments_or_alerts():
         assert len(client.get("/locations").json()) == 34
     count = asyncio.run(count_assessments())
     assert count == 34
+
+
+def test_missing_validation_file_is_a_clear_404(monkeypatch):
+    from app.api import routes_overview
+
+    def missing():
+        raise FileNotFoundError
+
+    monkeypatch.setattr(routes_overview, "load_validation", missing)
+    with TestClient(app) as client:
+        response = client.get("/validation")
+    assert response.status_code == 404
+    assert "validate_levels.py" in response.json()["detail"]

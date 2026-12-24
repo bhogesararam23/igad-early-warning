@@ -83,10 +83,13 @@ def read_csv_gz(path: Path) -> list[dict]:
 def write_csv_gz(path: Path, fieldnames: list[str], rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     # A fixed timestamp keeps unchanged data byte-identical in git.
-    with path.open("wb") as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as packed:
+    # Written beside the old file and swapped in, so an interruption cannot damage it.
+    partial = path.with_name(path.name + ".part")
+    with partial.open("wb") as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as packed:
         lines = [",".join(fieldnames)]
         lines += [",".join("" if row.get(name) is None else str(row[name]) for name in fieldnames) for row in rows]
         packed.write(("\r\n".join(lines) + "\r\n").encode("utf-8"))
+    partial.replace(path)
 
 
 def fetch_start(rows: list[dict], first_day: date) -> date:
@@ -185,15 +188,18 @@ def update_climate(location: dict, source: str, end: date) -> dict:
     return {"source": source, "records": len(rows), "start": rows[0]["date"], "end": rows[-1]["date"]}
 
 
-def update_discharge(locations: list[dict], end: date) -> dict:
-    """Update all rivers that need the same period in one request per window."""
+def update_discharge(locations: list[dict], end: date, record) -> None:
+    """Update all rivers that need the same period in one request per window.
+
+    Calls record(site, metadata) for each file written, so a later failure
+    cannot leave the manifest describing an older file.
+    """
     groups: dict[date, list[dict]] = {}
     existing = {}
     for location in locations:
         existing[location["id"]] = read_csv_gz(DISCHARGE_DIR / f"{location['id']}.csv.gz")
         groups.setdefault(fetch_start(existing[location["id"]], DISCHARGE_START), []).append(location)
 
-    results = {}
     for start, members in groups.items():
         fetched = {location["id"]: [] for location in members}
         meta = {}
@@ -223,14 +229,13 @@ def update_discharge(locations: list[dict], end: date) -> dict:
             key = location["id"]
             rows = merge_rows(existing[key], fetched[key], "river_discharge")
             write_csv_gz(DISCHARGE_DIR / f"{key}.csv.gz", ["date", "river_discharge"], rows)
-            results[key] = {
+            record(key, {
                 **meta[key],
                 "river_name": location["river_name"],
                 "records": len(rows),
                 "start": rows[0]["date"],
                 "end": rows[-1]["date"],
-            }
-    return results
+            })
 
 
 def write_manifest(entries: dict) -> None:
@@ -260,13 +265,16 @@ def update(end: date) -> list[str]:
             log(f"Skipped {location['id']}: {exc}")
             failed.append(location["id"])
         write_manifest(entries)
+
+    def record_river(key: str, meta: dict) -> None:
+        entries[key]["discharge"] = meta
+        write_manifest(entries)
+
     try:
-        for key, meta in update_discharge([item for item in locations if item.get("river_name")], end).items():
-            entries[key]["discharge"] = meta
+        update_discharge([item for item in locations if item.get("river_name")], end, record_river)
     except (RuntimeError, KeyError) as exc:
         log(f"Skipped rivers: {exc}")
         failed.append("rivers")
-    write_manifest(entries)
     return failed
 
 

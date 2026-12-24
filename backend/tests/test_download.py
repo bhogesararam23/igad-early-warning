@@ -133,3 +133,41 @@ def test_validation_separates_real_signals_from_noise():
     assert checked["events"] == 1
     assert checked["ordinary_periods"] == 10
     assert checked["separation"] == 1.0
+
+
+def test_rivers_updated_before_a_failure_are_recorded(monkeypatch, archive):
+    rivers = [{"id": key, "river_name": key, "river_latitude": 1, "river_longitude": 1} for key in ("kept", "new")]
+    daily.CATALOG_PATH.write_text(json.dumps({"locations": rivers}))
+    path = daily.DISCHARGE_DIR / "kept.csv.gz"
+    daily.write_csv_gz(path, ["date", "river_discharge"], [{"date": "2026-06-01", "river_discharge": 1}])
+    answers = [{"latitude": 1, "longitude": 1, "daily": {"time": ["2026-06-02"], "river_discharge": [2]}}]
+
+    def fetch(*_):
+        if not answers:
+            raise RuntimeError("limit reached")
+        return answers.pop()
+
+    monkeypatch.setattr(daily, "fetch_json", fetch)
+    monkeypatch.setattr(daily, "update_climate", lambda *_: {})
+    assert daily.update(date(2026, 6, 2)) == ["rivers"]
+    manifest = json.loads(daily.MANIFEST_PATH.read_text())["locations"]
+    assert manifest["kept"]["discharge"]["end"] == "2026-06-02"
+    assert manifest["new"]["discharge"] is None
+
+
+def test_an_interrupted_write_keeps_the_old_file(archive):
+    class Interrupted:
+        def __str__(self):
+            raise KeyboardInterrupt
+
+    path = daily.CLIMATE_DIR / "kept.csv.gz"
+    daily.write_csv_gz(path, ["date"], [{"date": "2026-01-01"}])
+    with pytest.raises(KeyboardInterrupt):
+        daily.write_csv_gz(path, ["date"], [{"date": Interrupted()}])
+    assert daily.read_csv_gz(path) == [{"date": "2026-01-01"}]
+
+    table = archive / "table.csv"
+    monthly.write_table(table, {"2026-01": {"a": "1"}}, ["a"])
+    with pytest.raises(KeyboardInterrupt):
+        monthly.write_table(table, {"2026-01": {"a": Interrupted()}}, ["a"])
+    assert monthly.read_table(table) == {"2026-01": {"a": "1"}}

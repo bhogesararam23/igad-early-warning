@@ -71,11 +71,14 @@ def read_table(path: Path) -> dict[str, dict[str, str]]:
 
 
 def write_table(path: Path, table: dict[str, dict], site_ids: list[str]) -> None:
-    with path.open("w", encoding="utf-8", newline="") as handle:
+    # Written beside the old file and swapped in, so an interruption cannot damage it.
+    partial = path.with_name(path.name + ".part")
+    with partial.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(["month", *site_ids])
         for month in sorted(table):
             writer.writerow([month, *(table[month].get(site, "") for site in site_ids)])
+    partial.replace(path)
 
 
 def months_to_fetch(table: dict, site_ids: list[str], end: tuple[int, int]) -> list[tuple[int, int]]:

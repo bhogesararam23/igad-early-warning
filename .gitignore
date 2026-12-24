@@ -50,3 +50,4 @@ htmlcov/
 
 # Natural Earth source dump; the filtered IGAD extract is committed
 data/geo/ne_110m_admin_0_countries.geojson
+*.part
