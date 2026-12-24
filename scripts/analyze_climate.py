@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import calendar
 import csv
 import gzip
 import json
 import math
 from collections import defaultdict
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from statistics import mean, median
 
@@ -20,6 +21,23 @@ DISCHARGE_DIR = ROOT / "data" / "raw" / "discharge"
 PROCESSED_DIR = ROOT / "data" / "processed"
 CLIMATOLOGY_START = date(1994, 1, 1)
 CLIMATOLOGY_END = date(2023, 12, 31)
+
+# Flood classes are positions in the site's own 1994-2023 daily record.
+FLOOD_MODERATE = 0.95
+FLOOD_HIGH = 0.99
+FLOOD_EXTREME = 0.999
+# Rain below this is never a flood signal, even where it is locally rare.
+MIN_FLOOD_RAIN_MM = 10.0
+# A GloFAS cell whose p99 is below this is a dry or mismatched pixel.
+MIN_RIVER_P99_M3S = 10.0
+# Older river values are not treated as current.
+MAX_RIVER_AGE_DAYS = 10
+# Yearly peaks may not drift by more than this factor inside the climatology.
+MAX_PEAK_DRIFT = 3.0
+PEAK_DRIFT_YEARS = 10
+# A one-day step of this factor in this share of rivers is a source change.
+BREAK_FACTOR = 2.0
+BREAK_SHARE = 0.5
 
 
 def read_csv_gz(path: Path) -> list[dict]:
@@ -159,36 +177,121 @@ def drought_class(spi: float | None) -> str:
 
 
 def flood_class(score: float) -> str:
-    if score < 0.45:
+    """Class for a percentile rank between 0 and 1."""
+    if score < FLOOD_MODERATE:
         return "low"
-    if score < 0.7:
+    if score < FLOOD_HIGH:
         return "moderate"
-    if score < 0.88:
+    if score < FLOOD_EXTREME:
         return "high"
     return "extreme"
 
 
-def consecutive_dry_days(rows: list[dict], threshold_mm: float = 1.0) -> int:
-    streak = 0
-    best = 0
-    current = 0
+def percentile_rank(value: float, history: list[float]) -> float:
+    """Share of historical days with a lower value."""
+    if not history:
+        return 0.0
+    return sum(1 for item in history if item < value) / len(history)
+
+
+def rain_rank(total: float, history: list[float]) -> float:
+    return percentile_rank(total, history) if total >= MIN_FLOOD_RAIN_MM else 0.0
+
+
+def drop_unreported_days(rows: list[dict]) -> list[dict]:
+    """Remove trailing days without rainfall, so a data delay is not read as dry."""
+    end = len(rows)
+    while end and to_float(rows[end - 1].get("precipitation_sum")) is None:
+        end -= 1
+    return rows[:end]
+
+
+def discharge_series(rows: list[dict]) -> list[tuple[date, float]]:
+    pairs = ((parse_day(row["date"]), to_float(row.get("river_discharge"))) for row in rows)
+    return [(day, value) for day, value in pairs if value is not None]
+
+
+def find_source_break(series_by_site: dict[str, list[tuple[date, float]]]) -> date | None:
+    """First day after the climatology on which most rivers step together.
+
+    Separate basins do not halve or double on the same day. When they do, the
+    upstream model changed and later values do not match the climatology.
+    """
+    if len(series_by_site) < 4:
+        return None
+    steps: dict[date, int] = defaultdict(int)
+    for series in series_by_site.values():
+        for (_, before), (day, after) in zip(series, series[1:]):
+            if day <= CLIMATOLOGY_END or max(before, after) < MIN_RIVER_P99_M3S:
+                continue
+            if max(before, after) >= BREAK_FACTOR * min(before, after):
+                steps[day] += 1
+    breaks = [day for day, count in steps.items() if count >= BREAK_SHARE * len(series_by_site)]
+    return min(breaks) if breaks else None
+
+
+def river_status(series: list[tuple[date, float]], as_of: date | None) -> str:
+    """Whether a river series can support a flood class: used, or why not."""
+    climate = [(day, value) for day, value in series if CLIMATOLOGY_START <= day <= CLIMATOLOGY_END]
+    if not climate:
+        return "no_series"
+    if percentile([value for _, value in climate], 0.99) < MIN_RIVER_P99_M3S:
+        return "weak_channel"
+    peaks: dict[int, float] = defaultdict(float)
+    for day, value in climate:
+        peaks[day.year] = max(peaks[day.year], value)
+    years = sorted(peaks)
+    if len(years) >= 2 * PEAK_DRIFT_YEARS:
+        early = median(peaks[year] for year in years[:PEAK_DRIFT_YEARS])
+        late = median(peaks[year] for year in years[-PEAK_DRIFT_YEARS:])
+        if max(early, late) > MAX_PEAK_DRIFT * min(early, late):
+            return "unstable_record"
+    if as_of is None or as_of - series[-1][0] > timedelta(days=MAX_RIVER_AGE_DAYS):
+        return "stale"
+    return "used"
+
+
+def month_to_date_climatology(rows: list[dict], year: int, month: int, through_day: int) -> tuple[list, list]:
+    """Climatology totals cut at the same day of the month as the latest data.
+
+    Returns the one-month totals and the three-month totals (two full months
+    plus the cut month) for each climatology year.
+    """
+    totals: dict[tuple[int, int], float] = defaultdict(float)
+    cut: dict[int, float] = defaultdict(float)
     for row in rows:
+        day = parse_day(row["date"])
+        if not CLIMATOLOGY_START <= day <= CLIMATOLOGY_END:
+            continue
         precip = to_float(row.get("precipitation_sum")) or 0.0
-        if precip < threshold_mm:
-            current += 1
-            best = max(best, current)
-        else:
-            current = 0
-        streak = current
-    return streak if rows else 0
+        totals[(day.year, day.month)] += precip
+        if day.month == month and day.day <= through_day:
+            cut[day.year] += precip
+    one_month = [cut[item] for item in sorted(cut)]
+    three_month = []
+    for item in sorted(cut):
+        previous = [(item, month - back) if month > back else (item - 1, month - back + 12) for back in (1, 2)]
+        if all(key in totals for key in previous):
+            three_month.append(cut[item] + sum(totals[key] for key in previous))
+    return one_month, three_month
+
+
+def consecutive_dry_days(rows: list[dict], threshold_mm: float = 1.0) -> int:
+    """Length of the dry streak that is still running on the last day."""
+    streak = 0
+    for row in reversed(rows):
+        if (to_float(row.get("precipitation_sum")) or 0.0) >= threshold_mm:
+            break
+        streak += 1
+    return streak
 
 
 def recent_window(rows: list[dict], days: int) -> list[dict]:
     return rows[-days:] if len(rows) >= days else rows
 
 
-def analyze_location(location: dict) -> dict:
-    climate_rows = read_csv_gz(CLIMATE_DIR / f"{location['id']}.csv.gz")
+def analyze_location(location: dict, source_break: date | None = None) -> dict:
+    climate_rows = drop_unreported_days(read_csv_gz(CLIMATE_DIR / f"{location['id']}.csv.gz"))
     discharge_rows = read_csv_gz(DISCHARGE_DIR / f"{location['id']}.csv.gz")
     monthly = monthly_totals(climate_rows)
     climate_monthly = [
@@ -218,10 +321,31 @@ def analyze_location(location: dict) -> dict:
     for month in range(1, 13):
         spi3_params[str(month)] = gamma_parameters(spi3_climate_values[month])
 
+    # An unfinished month is compared with the same days in earlier years, not
+    # with full months, which would make every site look too dry.
+    month_to_date = None
+    if climate_rows:
+        last_day = parse_day(climate_rows[-1]["date"])
+        if last_day.day < calendar.monthrange(last_day.year, last_day.month)[1]:
+            one_month, three_month = month_to_date_climatology(
+                climate_rows, last_day.year, last_day.month, last_day.day
+            )
+            month_to_date = {
+                "year": last_day.year,
+                "month": last_day.month,
+                "through_day": last_day.day,
+                "spi1_gamma": gamma_parameters(one_month),
+                "spi3_gamma": gamma_parameters(three_month),
+            }
+
     spi_series = []
-    for item, spi3_total in zip(monthly, spi3_series):
-        spi1 = spi_from_params(item["precipitation_mm"], spi1_params[str(item["month"])])
-        spi3 = spi_from_params(spi3_total, spi3_params[str(item["month"])]) if spi3_total is not None else None
+    for index, (item, spi3_total) in enumerate(zip(monthly, spi3_series)):
+        params1 = spi1_params[str(item["month"])]
+        params3 = spi3_params[str(item["month"])]
+        if month_to_date and index == len(monthly) - 1:
+            params1, params3 = month_to_date["spi1_gamma"], month_to_date["spi3_gamma"]
+        spi1 = spi_from_params(item["precipitation_mm"], params1)
+        spi3 = spi_from_params(spi3_total, params3) if spi3_total is not None else None
         spi_series.append(
             {
                 "year": item["year"],
@@ -250,17 +374,10 @@ def analyze_location(location: dict) -> dict:
     for index in range(len(climate_daily_precip)):
         climate_3day.append(sum(climate_daily_precip[max(0, index - 2) : index + 1]))
 
-    discharge_values = [to_float(row.get("river_discharge")) for row in discharge_rows]
-    climate_discharge = [
-        to_float(row.get("river_discharge"))
-        for row in discharge_rows
-        if row.get("river_discharge") not in (None, "")
-        and CLIMATOLOGY_START <= parse_day(row["date"]) <= CLIMATOLOGY_END
-    ]
-    climate_discharge = [value for value in climate_discharge if value is not None]
+    river = [(day, value) for day, value in discharge_series(discharge_rows) if not source_break or day < source_break]
+    climate_discharge = [value for day, value in river if CLIMATOLOGY_START <= day <= CLIMATOLOGY_END]
 
     latest_climate = climate_rows[-1] if climate_rows else None
-    latest_discharge = next((row for row in reversed(discharge_rows) if to_float(row.get("river_discharge")) is not None), None)
     last_30 = recent_window(climate_rows, 30)
     last_90 = recent_window(climate_rows, 90)
     rain_30 = sum(to_float(row.get("precipitation_sum")) or 0.0 for row in last_30)
@@ -275,19 +392,11 @@ def analyze_location(location: dict) -> dict:
     discharge_p90 = percentile(climate_discharge, 0.90)
     discharge_p95 = percentile(climate_discharge, 0.95)
     discharge_p99 = percentile(climate_discharge, 0.99)
-    latest_q = to_float(latest_discharge["river_discharge"]) if latest_discharge else None
+    status = river_status(river, parse_day(latest_climate["date"]) if latest_climate else None)
+    latest_river = river[-1] if status == "used" else None
 
-    rain_score = 0.0
-    if rain_p99 > 0:
-        rain_score = max(rain_score, min(latest_daily_rain / rain_p99, 1.2) / 1.2)
-    if rain3_p99 > 0:
-        rain_score = max(rain_score, min(latest_3day / rain3_p99, 1.2) / 1.2)
-    discharge_score = 0.0
-    # Ignore model cells that never carry a real river. A p99 below 10 m3/s is
-    # treated as a dry or mismatched GloFAS pixel, not a flood signal.
-    usable_discharge = discharge_p99 is not None and discharge_p99 >= 10
-    if latest_q is not None and usable_discharge:
-        discharge_score = min(latest_q / discharge_p99, 1.2) / 1.2
+    rain_score = max(rain_rank(latest_daily_rain, climate_daily), rain_rank(latest_3day, climate_3day))
+    discharge_score = percentile_rank(latest_river[1], climate_discharge) if latest_river else 0.0
     flood_score = max(rain_score, discharge_score)
 
     dry_days = consecutive_dry_days(climate_rows)
@@ -299,7 +408,9 @@ def analyze_location(location: dict) -> dict:
     )
 
     daily_series = []
-    discharge_by_date = {row["date"]: to_float(row.get("river_discharge")) for row in discharge_rows}
+    # Unusable rivers are left out of the chart too; a stale one is still real.
+    shown_river = river if status in ("used", "stale") else []
+    discharge_by_date = {day.isoformat(): value for day, value in shown_river}
     for index, row in enumerate(climate_rows[-365:]):
         absolute_index = len(climate_rows) - min(365, len(climate_rows)) + index
         daily_series.append(
@@ -321,6 +432,7 @@ def analyze_location(location: dict) -> dict:
             "monthly": monthly_climatology,
             "spi1_gamma": spi1_params,
             "spi3_gamma": spi3_params,
+            "month_to_date": month_to_date,
             "daily_rain_p95_mm": None if rain_p95 is None else round(rain_p95, 2),
             "daily_rain_p99_mm": None if rain_p99 is None else round(rain_p99, 2),
             "rain_3day_p95_mm": None if rain3_p95 is None else round(rain3_p95, 2),
@@ -338,14 +450,15 @@ def analyze_location(location: dict) -> dict:
             "tmax_c": to_float(latest_climate.get("temperature_2m_max")) if latest_climate else None,
             "tmin_c": to_float(latest_climate.get("temperature_2m_min")) if latest_climate else None,
             "et0_mm": to_float(latest_climate.get("et0_fao_evapotranspiration")) if latest_climate else None,
-            "river_discharge_m3s": latest_q if usable_discharge else None,
-            "river_discharge_date": latest_discharge["date"] if latest_discharge else None,
+            "river_discharge_m3s": latest_river[1] if latest_river else None,
+            "river_discharge_date": latest_river[0].isoformat() if latest_river else None,
+            "river_status": status,
             "spi1": latest_month["spi1"] if latest_month else None,
             "spi3": latest_month["spi3"] if latest_month else None,
             "consecutive_dry_days": dry_days,
             "drought_level": drought_level,
             "flood_level": flood_level,
-            "flood_score": round(flood_score, 3),
+            "flood_score": round(flood_score, 4),
             "overall_level": overall,
         },
         "monthly": monthly,
@@ -360,14 +473,22 @@ def main() -> None:
     snapshot = {
         "generated_on": date.today().isoformat(),
         "method": {
-            "drought": "SPI-3 from monthly precipitation, gamma fit on the 1994-2023 climatology, WMO-style classes",
-            "flood": "Location-specific daily and 3-day rainfall percentiles combined with river-discharge percentiles where GloFAS data exist",
+            "drought": "SPI-3 from monthly precipitation, gamma fit on the 1994-2023 climatology, WMO-style classes. An unfinished month is compared with the same days in earlier years",
+            "flood": "Percentile rank of daily rain, 3-day rain, and river discharge in the site's own 1994-2023 record; moderate from the 95th, high from the 99th, extreme from the 99.9th percentile",
         },
         "locations": [],
     }
+    rivers = {
+        location["id"]: discharge_series(read_csv_gz(DISCHARGE_DIR / f"{location['id']}.csv.gz"))
+        for location in catalog["locations"]
+    }
+    source_break = find_source_break({key: series for key, series in rivers.items() if series})
+    if source_break:
+        print(f"River source break on {source_break}; later discharge is ignored")
+    snapshot["river_source_break"] = source_break.isoformat() if source_break else None
     for location in catalog["locations"]:
         print(f"Analyzing {location['id']}...")
-        result = analyze_location(location)
+        result = analyze_location(location, source_break)
         location_dir = PROCESSED_DIR / location["id"]
         location_dir.mkdir(parents=True, exist_ok=True)
         (location_dir / "analysis.json").write_text(json.dumps(result), encoding="utf-8")
