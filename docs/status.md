@@ -25,7 +25,7 @@ Moderate drought is also common by design. In 1994–2023, sites were at moderat
 
 ### 2. River data may stop being usable
 
-On 10 December 2026 the upstream river model changed and most flows dropped overnight. The system ignores values from that day on, so the last usable river value is from 9 December. If the break remains at the next refresh, that value will be more than 10 days old and flood risk will rest on rain alone.
+On 10 December 2026 the upstream river model changed and most flows dropped overnight. The system ignores values from that day on, so the last usable river value is from 9 December. If the break remains at the next refresh, that value will be more than 10 days old and flood risk will rest on rain alone. If the upstream values recover but the bad period stays in the archive, river data stays ignored until a maintainer downloads the series again.
 
 ### 3. Refreshing the data is manual and incomplete
 

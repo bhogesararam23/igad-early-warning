@@ -93,6 +93,7 @@ In development, Vite forwards `/api` to port 8000. The colours for each level ar
 | `test_refresh.py` | Corrected results, hidden past alerts, explanation text |
 | `test_api.py` | Endpoints and restart without duplicates |
 | `test_alerts.py` | Alert wording |
+| `test_download.py` | Source records when a download fails half way |
 
 The tests use a temporary database, `data/test_igad.db`, and never touch yours.
 

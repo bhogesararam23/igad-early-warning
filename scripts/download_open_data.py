@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG_PATH = ROOT / "data" / "catalog" / "locations.json"
 CLIMATE_DIR = ROOT / "data" / "raw" / "climate"
 DISCHARGE_DIR = ROOT / "data" / "raw" / "discharge"
+MANIFEST_PATH = ROOT / "data" / "raw" / "manifest.json"
 START_DATE = "19940101"
 END_DATE = "20261215"
 DISCHARGE_START_YEAR = 1997
@@ -207,42 +208,43 @@ def download_discharge_batch(locations: list[dict]) -> dict:
     return results
 
 
-def keep_provenance(meta: dict | None, previous: dict | None) -> dict | None:
-    """Keep the recorded source of a cached file instead of overwriting it."""
-    if meta and meta.get("cached") and previous:
-        return previous
-    return meta
-
-
 def main() -> None:
-    catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
-    manifest_path = ROOT / "data" / "raw" / "manifest.json"
+    locations = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))["locations"]
     previous = {}
-    if manifest_path.exists():
-        previous = json.loads(manifest_path.read_text(encoding="utf-8")).get("locations", {})
-    locations = catalog["locations"]
-    climate_meta = {}
+    if MANIFEST_PATH.exists():
+        previous = json.loads(MANIFEST_PATH.read_text(encoding="utf-8")).get("locations", {})
+    entries = {
+        location["id"]: {
+            "climate": previous.get(location["id"], {}).get("climate"),
+            "discharge": previous.get(location["id"], {}).get("discharge"),
+        }
+        for location in locations
+    }
+
+    def record(location_id: str, kind: str, meta: dict) -> None:
+        # A cached file keeps its known source. A new file is recorded at once,
+        # so a later failure in the same run cannot leave the old entry behind.
+        if meta.get("cached") and entries[location_id][kind]:
+            return
+        entries[location_id][kind] = meta
+        write_manifest(entries)
+
     for location in locations:
-        climate_meta[location["id"]] = download_power_climate(location)
-    discharge_meta = download_discharge_batch(locations)
+        record(location["id"], "climate", download_power_climate(location))
+    for location_id, meta in download_discharge_batch(locations).items():
+        record(location_id, "discharge", meta)
+    write_manifest(entries)
+    log(f"Wrote {MANIFEST_PATH}")
+
+
+def write_manifest(entries: dict) -> None:
     manifest = {
         "generated_on": date.today().isoformat(),
         "climate_source": "open-meteo-era5 where already archived, otherwise nasa-power",
         "discharge_source": "open-meteo-glofas",
-        "locations": {
-            location["id"]: {
-                "climate": keep_provenance(
-                    climate_meta.get(location["id"]), previous.get(location["id"], {}).get("climate")
-                ),
-                "discharge": keep_provenance(
-                    discharge_meta.get(location["id"]), previous.get(location["id"], {}).get("discharge")
-                ),
-            }
-            for location in locations
-        },
+        "locations": entries,
     }
-    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    log(f"Wrote {manifest_path}")
+    MANIFEST_PATH.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":

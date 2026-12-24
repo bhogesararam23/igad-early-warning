@@ -125,3 +125,24 @@ def test_map_contains_every_catalog_country():
     geo = json.loads((ROOT / "data" / "geo" / "igad_countries.geojson").read_text(encoding="utf-8"))
     members = {item["properties"]["name"] for item in geo["features"] if item["properties"]["igad_member"]}
     assert {item["country"] for item in catalog["locations"]} <= members
+
+
+def test_source_break_ignores_gaps_in_the_archive():
+    # Two missing months, with twice the flow afterwards, are not a one-day step.
+    before = [(day, 100.0) for day in days(date(2024, 1, 1), date(2025, 5, 31))]
+    after = [(day, 200.0) for day in days(date(2025, 8, 1), date(2025, 12, 10))]
+    assert analyze.find_source_break({name: before + after for name in "abcd"}) is None
+
+
+def test_source_break_ignores_one_bad_day():
+    bad = date(2025, 11, 1)
+    series = [(day, 30.0 if day == bad else 100.0) for day in days(date(2025, 1, 1), date(2025, 12, 10))]
+    assert analyze.find_source_break({name: series for name in "abcd"}) is None
+    # On the last day it cannot be confirmed yet, so the value is not trusted.
+    until_bad = [item for item in series if item[0] <= bad]
+    assert analyze.find_source_break({name: until_bad for name in "abcd"}) == bad
+
+
+def test_site_without_rainfall_stops_the_analysis(monkeypatch):
+    with pytest.raises(ValueError, match="No rainfall"):
+        run_site(monkeypatch, [(day, "") for day in days(date(2025, 1, 1), date(2025, 2, 1))])

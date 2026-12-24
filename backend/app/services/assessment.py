@@ -56,7 +56,7 @@ async def seed_locations(db: AsyncSession) -> None:
 
 
 async def persist_assessments(db: AsyncSession) -> list[Assessment]:
-    """Store new assessments and replace stored ones whose analysis has changed."""
+    """Make the database match the snapshot, keeping results from earlier dates."""
     snapshot = load_snapshot()
     existing = {
         (row.location_id, row.as_of): row for row in (await db.execute(select(Assessment))).scalars()
@@ -66,6 +66,12 @@ async def persist_assessments(db: AsyncSession) -> list[Assessment]:
         location = catalog_location(item["id"]) or item
         analysis = load_analysis(item["id"])
         latest = analysis["latest"]
+        # A corrected archive can end earlier than before. Later results are withdrawn.
+        await db.execute(
+            delete(Assessment).where(Assessment.location_id == item["id"], Assessment.as_of > latest["as_of"])
+        )
+        await db.execute(delete(Alert).where(Alert.location_id == item["id"], alert_as_of() > latest["as_of"]))
+
         explanation = explain(latest, location)
         stored = existing.get((item["id"], latest["as_of"]))
         if stored:

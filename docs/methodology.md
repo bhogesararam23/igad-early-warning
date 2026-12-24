@@ -46,7 +46,7 @@ Ranks are used instead of a ratio to the 99th percentile. A large steady river s
 | `unstable_record` | Median yearly peaks of the first and last ten climatology years differ by more than a factor of 3. Wau is excluded for this reason. |
 | `stale` | The last valid value is more than 10 days older than the climate data. |
 
-The upstream service can change its model run without notice. On 2026-12-10, 11 of 13 rivers dropped on the same day, Juba from 3220 to 1296 m³/s and Khartoum from 4720 to 633 m³/s. Separate basins do not do that, and the new values do not match the climatology. The script therefore looks for a day after the climatology on which at least half of the rivers change by a factor of 2 or more, and ignores all discharge from that day on. The date is stored as `river_source_break` in the snapshot. No other day since 1997 has more than two rivers changing like that.
+The upstream service can change its model run without notice. On 2026-12-10, 11 of 13 rivers dropped on the same day, Juba from 3220 to 1296 m³/s and Khartoum from 4720 to 633 m³/s. Separate basins do not do that, and the new values do not match the climatology. The script therefore looks for a day after the climatology on which at least half of the rivers change by a factor of 2 or more, and ignores all discharge from that day on. The new level must hold over a week of values, so a single bad day or a gap in the archive does not count. A step on the newest days is treated as a break until later data disproves it. The date is stored as `river_source_break` in the snapshot. No other day since 1997 has more than two rivers changing like that.
 
 If a river is not used, the latest discharge is null and only rain counts.
 

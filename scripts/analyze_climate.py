@@ -38,6 +38,8 @@ PEAK_DRIFT_YEARS = 10
 # A one-day step of this factor in this share of rivers is a source change.
 BREAK_FACTOR = 2.0
 BREAK_SHARE = 0.5
+# The new level must hold across this many values, so one bad day is not a break.
+BREAK_WINDOW = 7
 
 
 def read_csv_gz(path: Path) -> list[dict]:
@@ -211,20 +213,31 @@ def discharge_series(rows: list[dict]) -> list[tuple[date, float]]:
     return [(day, value) for day, value in pairs if value is not None]
 
 
+def is_step(before: float, after: float) -> bool:
+    low, high = sorted((before, after))
+    return high >= MIN_RIVER_P99_M3S and high >= BREAK_FACTOR * low
+
+
 def find_source_break(series_by_site: dict[str, list[tuple[date, float]]]) -> date | None:
     """First day after the climatology on which most rivers step together.
 
     Separate basins do not halve or double on the same day. When they do, the
-    upstream model changed and later values do not match the climatology.
+    upstream model changed and later values do not match the climatology. A step
+    too recent to confirm counts as a break until later data shows otherwise.
     """
     if len(series_by_site) < 4:
         return None
     steps: dict[date, int] = defaultdict(int)
     for series in series_by_site.values():
-        for (_, before), (day, after) in zip(series, series[1:]):
-            if day <= CLIMATOLOGY_END or max(before, after) < MIN_RIVER_P99_M3S:
+        for index in range(1, len(series)):
+            (previous_day, before), (day, after) = series[index - 1], series[index]
+            if day <= CLIMATOLOGY_END or day - previous_day != timedelta(days=1):
                 continue
-            if max(before, after) >= BREAK_FACTOR * min(before, after):
+            if not is_step(before, after):
+                continue
+            level_before = median(value for _, value in series[max(0, index - BREAK_WINDOW) : index])
+            level_after = median(value for _, value in series[index : index + BREAK_WINDOW])
+            if is_step(level_before, level_after):
                 steps[day] += 1
     breaks = [day for day, count in steps.items() if count >= BREAK_SHARE * len(series_by_site)]
     return min(breaks) if breaks else None
@@ -292,6 +305,8 @@ def recent_window(rows: list[dict], days: int) -> list[dict]:
 
 def analyze_location(location: dict, source_break: date | None = None) -> dict:
     climate_rows = drop_unreported_days(read_csv_gz(CLIMATE_DIR / f"{location['id']}.csv.gz"))
+    if not climate_rows:
+        raise ValueError(f"No rainfall for {location['id']}. Fix or remove its climate file.")
     discharge_rows = read_csv_gz(DISCHARGE_DIR / f"{location['id']}.csv.gz")
     monthly = monthly_totals(climate_rows)
     climate_monthly = [
@@ -486,9 +501,13 @@ def main() -> None:
     if source_break:
         print(f"River source break on {source_break}; later discharge is ignored")
     snapshot["river_source_break"] = source_break.isoformat() if source_break else None
+    results = {}
     for location in catalog["locations"]:
         print(f"Analyzing {location['id']}...")
-        result = analyze_location(location, source_break)
+        results[location["id"]] = analyze_location(location, source_break)
+    # Write only once every site has succeeded, so a failure leaves the old results intact.
+    for location in catalog["locations"]:
+        result = results[location["id"]]
         location_dir = PROCESSED_DIR / location["id"]
         location_dir.mkdir(parents=True, exist_ok=True)
         (location_dir / "analysis.json").write_text(json.dumps(result), encoding="utf-8")
