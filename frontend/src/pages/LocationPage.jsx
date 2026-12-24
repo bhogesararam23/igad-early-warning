@@ -50,7 +50,7 @@ export default function LocationPage() {
     <div className="space-y-6">
       <Link to="/" className="text-sm text-clay-700 hover:underline">Back to regional overview</Link>
       <div className="bg-white/85 border border-sand-200 rounded-2xl p-5">
-        <div className="flex flex-wrap justify-between gap-3">
+        <div className="flex flex-wrap justify-between items-start gap-3">
           <div>
             <h2 className="text-3xl font-semibold">{location.name}</h2>
             <p className="text-stone-600">{location.region}, {location.country} · {location.livelihood}</p>

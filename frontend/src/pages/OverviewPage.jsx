@@ -77,7 +77,7 @@ export default function OverviewPage() {
               onMouseEnter={() => setSelectedId(location.id)}
               className="block bg-white/85 border border-sand-200 rounded-xl p-4 hover:border-clay-600"
             >
-              <div className="flex justify-between gap-3">
+              <div className="flex justify-between items-start gap-3">
                 <div>
                   <h3 className="font-semibold">{location.name}</h3>
                   <p className="text-sm text-stone-500">{location.region}, {location.country}</p>
