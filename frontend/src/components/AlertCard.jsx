@@ -1,13 +1,7 @@
 import RiskBadge from './RiskBadge';
 
 export default function AlertCard({ alert }) {
-  const formatDate = (dateString) => new Date(dateString).toLocaleString('en-GB', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const asOf = alert.raw_context?.assessment?.as_of;
 
   return (
     <article className="p-4 bg-white/80 rounded-xl shadow-sm mb-3 border border-sand-200">
@@ -16,7 +10,7 @@ export default function AlertCard({ alert }) {
           <RiskBadge riskLevel={alert.risk_level} />
           <span className="text-xs uppercase tracking-wide text-stone-500">{alert.hazard_type}</span>
         </div>
-        <span className="text-xs text-stone-500">{formatDate(alert.created_at)}</span>
+        <span className="text-xs text-stone-500">{asOf ? `Data as of ${asOf}` : null}</span>
       </div>
       <p className="text-sm text-stone-800 leading-6">{alert.generated_message}</p>
     </article>
