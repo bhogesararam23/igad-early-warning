@@ -2,7 +2,9 @@
 
 Base URL in local development: `http://localhost:8000`. The frontend calls the same paths under `/api`, which Vite proxies to the API. Interactive docs are at `/docs` while the API runs.
 
-All responses are JSON. Risk levels are `low`, `moderate`, `high`, `extreme`, or `unknown`.
+![Interactive API documentation](images/api-docs.webp)
+
+All endpoints are read-only and responses are JSON. Risk levels are `low`, `moderate`, `high`, `extreme`, or `unknown`.
 
 ## GET /
 
@@ -119,8 +121,6 @@ The contents of `data/catalog/sources.json`: runtime policy, climatology and obs
 
 Unknown locations return `404` with `{"detail": "Location not found"}`. Missing processed files return `404` with the file error text.
 
-## Known API limits
+## Known limits
 
-- No pagination metadata or total count on `/alerts`.
-- No schema response model on `/locations/{id}/analysis`.
-- CORS origins come from `CORS_ORIGINS` in `backend/app/config.py`; only local dev ports are listed by default.
+CORS allows only local development ports by default; set `CORS_ORIGINS` to change that. Other API gaps are in [Status and known gaps](status.md#backend-and-operations-gaps).

@@ -46,14 +46,16 @@ Known limits:
 
 ### Phase 1 — Scheduled refresh and data quality
 
+- [ ] Download script that updates existing files, uses the current date, and covers ERA5 sites
 - [ ] Scheduled archive refresh and snapshot rebuild
 - [ ] Data freshness and completeness flags per site
-- [ ] Checks for gaps, mixed sources, and weak river cells
+- [ ] Checks for gaps, mixed sources, and long-term drift in rainfall records
 - [ ] Refresh status in the API and dashboard
 
 ### Phase 2 — Better risk intelligence
 
 - [ ] Calibrate drought and flood classes against recorded past events
+- [ ] Season-aware flood ranks and longer drought indices (SPI-6, SPI-12)
 - [ ] Seasonal outlook where the thirty-year record supports it
 - [ ] Confidence notes that state sample size and data source
 - [ ] Combined hazard score with clear reasoning for every class
@@ -64,6 +66,7 @@ Known limits:
 - [ ] Site and country subscriptions
 - [ ] Email or messenger delivery for alerts
 - [ ] Multilingual warning text
+- [ ] Separate rain and river charts, alerts sorted by severity
 - [ ] Better mobile layout and accessibility
 
 ### Phase 4 — Operations

@@ -1,6 +1,24 @@
 # Architecture
 
-The system has four layers.
+The system has four layers, joined by files. Only the maintainer scripts use the network.
+
+```mermaid
+flowchart TB
+    subgraph M[Maintainer tools, run by hand]
+        DL[download_open_data.py] --> RAW[(data/raw)]
+        RAW --> AN[analyze_climate.py]
+        CAT[(data/catalog)] --> AN
+        AN --> PROC[(data/processed)]
+    end
+    subgraph R[Running system, offline]
+        PROC --> API[FastAPI]
+        CAT --> API
+        GEO[(data/geo)] --> API
+        API <--> DB[(SQLite)]
+        API -->|JSON| UI[React dashboard]
+    end
+    NET[NASA POWER and Open-Meteo] --> DL
+```
 
 1. **Vendored archive.** Daily precipitation, temperature, and reference evapotranspiration live in `data/raw/climate`. River discharge lives in `data/raw/discharge`. Country outlines live in `data/geo`. The site list and citations live in `data/catalog`.
 2. **Analysis.** `scripts/analyze_climate.py` builds monthly totals, SPI series, local percentiles, per-site `analysis.json`, and `data/processed/snapshot.json`. It runs offline and reads only local files.
@@ -31,6 +49,14 @@ backend/app/
 3. `persist_assessments` reads `snapshot.json` and each site's `analysis.json`. For each site, it skips work when an identical assessment for the same `(location_id, as_of)` already exists. If the stored result differs, the assessment and its alerts for that date are replaced. Otherwise it stores an assessment and, for moderate, high, or extreme drought or flood levels, an alert.
 4. Because of step 3, a rebuilt snapshot with a new date or a corrected result is picked up on the next restart. A restart with unchanged data adds no rows.
 
+```mermaid
+flowchart LR
+    S[Result for one site and date] --> Q{Already stored?}
+    Q -->|no| ADD[Store it and its alerts]
+    Q -->|yes, identical| SKIP[Do nothing]
+    Q -->|yes, but different| REP[Replace it and its alerts]
+```
+
 The database file is `data/igad.db` and is gitignored. Alembic migrations exist for deployments that prefer migrations over `create_all`; keep the migration in sync with the models when either changes.
 
 Alert text is composed in process from templates. The previous Gemini and Open-Meteo runtime clients were removed because they made the warning depend on keys and network access.
@@ -57,9 +83,6 @@ Routes: `/`, `/locations/:locationId`, `/alerts`, `/methodology`. No state libra
 
 PostgreSQL, Docker Compose, live Open-Meteo clients, the Gemini alert client, the generic data-source and risk-engine registries, and the hazard reading and risk threshold tables no longer exist. Old Alembic migration 001 was rewritten to match the current tables; older databases from the prototype need a fresh start.
 
-## Known architecture limits
+## Known limits
 
-- `GET /overview` runs one assessment query per site (34 queries). Fine at this size, not efficient at scale.
-- `load_analysis`, `load_snapshot`, and similar readers are cached in memory with `lru_cache`. After rebuilding the archive, restart the API to see new data.
-- Alert limit defaults to 50 and returns no total count.
-- See [status.md](status.md) for the full list of outdated or incomplete items.
+See [Status and known gaps](status.md). For a file-by-file tour, see the [Code guide](code-guide.md).

@@ -50,6 +50,18 @@ The upstream service can change its model run without notice. On 2026-12-10, 11 
 
 If a river is not used, the latest discharge is null and only rain counts.
 
+### How often each level occurs
+
+Applying the current rules to 1994–2023 gives these averages:
+
+| Level | Flood, rain-only sites (22) | Flood, river sites (12) | Drought, all sites (34) |
+| --- | --- | --- | --- |
+| Moderate | 4.4% of days | 7.4% of days | 15.5% of months |
+| High | 1.4% of days | 2.2% of days | 9.8% of months |
+| Extreme | 0.2% of days | 0.2% of days | 6.3% of months |
+
+River sites reach a flood level more often because they have three measures instead of two. These figures describe rarity in the same record that sets the limits. They are not evidence that the levels match real disasters.
+
 ## Combined status
 
 The location status is the more severe of the drought and flood classes. Alerts are issued for moderate, high, and extreme drought or flood, stored once per site and snapshot date. If a correction changes the result for a stored date, the assessment and its alerts are replaced. The API lists only alerts from each site's latest assessment unless past alerts are requested.

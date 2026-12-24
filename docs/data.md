@@ -58,16 +58,9 @@ python scripts/analyze_climate.py      # local only
 
 Then restart the API. The startup refresh adds assessments with a new `as_of` date and replaces stored ones whose result has changed.
 
-## Known outdated or incomplete data code
+## Known gaps
 
-These points are also listed in [status.md](status.md).
-
-1. **`download_open_data.py` never downloads ERA5.** Its manifest text says "open-meteo-era5 where already archived, otherwise nasa-power", and its code only calls NASA POWER. Existing files are reused when present and larger than 1000 bytes, so running the script again does not refresh the archive.
-2. **Fixed end dates.** `END_DATE = "20261215"` and `DISCHARGE_END = "2026-12-15"` are hardcoded. Update them or make them relative before a refresh.
-3. **Mixed columns.** Because NASA POWER has no `et0_fao_evapotranspiration`, `et0_mm` is null and `water_balance_mm` equals precipitation for 27 sites.
-4. **Boundary filter source is missing.** `scripts/filter_igad_geojson.py` reads `data/geo/ne_110m_admin_0_countries.geojson`, which is gitignored and not in the repository. Download Natural Earth 1:110m Admin 0 first to rerun it.
-5. **River checks.** A GloFAS cell is ignored when its 99th percentile is below 10 m³/s, which can also drop small rivers. Wau is ignored because its modelled flow fades out over the record.
-6. **`backend/.env.sample`** uses `DATABASE_URL=sqlite+aiosqlite:///../data/igad.db`. SQLite resolves this relative to the working directory, so it only works when the API starts from `backend/`.
+The scripts cannot yet refresh existing files, use fixed end dates, and cannot rebuild the ERA5 files. To rebuild the boundaries, first download Natural Earth 1:110m Admin 0 countries to `data/geo/ne_110m_admin_0_countries.geojson`. See [Status and known gaps](status.md) for the full list.
 
 ## Citation
 

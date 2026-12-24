@@ -1,1 +1,14 @@
-Generic single-database configuration.
+Database migrations for the IGAD Early Warning API. Run all commands from backend/.
+
+New, empty database:
+    ../.venv/bin/python -m alembic upgrade head
+
+Database already created by starting the app (tables exist, no Alembic version):
+    ../.venv/bin/python -m alembic stamp head
+
+After changing a model:
+    ../.venv/bin/python -m alembic revision --autogenerate -m "describe the change"
+    ../.venv/bin/python -m alembic upgrade head
+
+Check that models and migrations agree:
+    ../.venv/bin/python -m alembic check
