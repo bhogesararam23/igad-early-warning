@@ -207,8 +207,19 @@ def download_discharge_batch(locations: list[dict]) -> dict:
     return results
 
 
+def keep_provenance(meta: dict | None, previous: dict | None) -> dict | None:
+    """Keep the recorded source of a cached file instead of overwriting it."""
+    if meta and meta.get("cached") and previous:
+        return previous
+    return meta
+
+
 def main() -> None:
     catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+    manifest_path = ROOT / "data" / "raw" / "manifest.json"
+    previous = {}
+    if manifest_path.exists():
+        previous = json.loads(manifest_path.read_text(encoding="utf-8")).get("locations", {})
     locations = catalog["locations"]
     climate_meta = {}
     for location in locations:
@@ -220,13 +231,16 @@ def main() -> None:
         "discharge_source": "open-meteo-glofas",
         "locations": {
             location["id"]: {
-                "climate": climate_meta.get(location["id"]),
-                "discharge": discharge_meta.get(location["id"]),
+                "climate": keep_provenance(
+                    climate_meta.get(location["id"]), previous.get(location["id"], {}).get("climate")
+                ),
+                "discharge": keep_provenance(
+                    discharge_meta.get(location["id"]), previous.get(location["id"], {}).get("discharge")
+                ),
             }
             for location in locations
         },
     }
-    manifest_path = ROOT / "data" / "raw" / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     log(f"Wrote {manifest_path}")
 
