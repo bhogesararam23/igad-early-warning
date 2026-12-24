@@ -15,11 +15,9 @@ ALERT_LEVELS = {"moderate", "high", "extreme"}
 
 def explain(latest: dict, location: dict) -> str:
     if latest.get("spi3") is not None:
-        drought = f"Drought is classified from SPI-3 ({latest['spi3']})."
-    elif latest.get("spi1") is not None:
-        drought = f"SPI-3 is unavailable, so drought is classified from SPI-1 ({latest['spi1']})."
+        drought = f"Drought is classified from SPI-3 ({latest['spi3']}) for the three months to {latest['drought_month']}."
     else:
-        drought = "Drought is not classified because the rainfall record is too short or too dry."
+        drought = "Drought is not classified because monthly rainfall is missing, out of date, or almost always zero."
     flood = f"Flood score {latest.get('flood_score')} is the highest local percentile rank of rainfall"
     if location.get("river_name") and latest.get("river_discharge_m3s") is not None:
         flood += (
@@ -118,6 +116,12 @@ async def persist_assessments(db: AsyncSession) -> list[Assessment]:
             )
     await db.commit()
     return created
+
+
+async def latest_assessments(db: AsyncSession) -> dict[str, Assessment]:
+    """The most recent assessment of every site, read in one query."""
+    rows = await db.execute(select(Assessment).order_by(Assessment.as_of, Assessment.id))
+    return {row.location_id: row for row in rows.scalars()}
 
 
 async def latest_assessment(db: AsyncSession, location_id: str) -> Assessment | None:

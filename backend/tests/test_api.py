@@ -22,6 +22,8 @@ def test_health_and_overview_are_offline():
         assert "spi" in analysis.json()
         alerts = client.get("/alerts")
         assert alerts.status_code == 200
+        checks = client.get("/validation").json()
+        assert {"flood", "drought_vegetation", "drought_emergencies"} <= set(checks)
         countries = client.get("/geo/countries")
         assert countries.status_code == 200
         assert countries.json()["features"]

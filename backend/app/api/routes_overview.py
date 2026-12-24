@@ -1,11 +1,9 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.data.store import load_geojson, load_snapshot, load_sources
+from app.data.store import load_geojson, load_snapshot, load_sources, load_validation
 from app.db.session import get_db
-from app.models.location import Location
-from app.services.assessment import latest_assessment
+from app.services.assessment import latest_assessments
 
 router = APIRouter(tags=["overview"])
 
@@ -13,10 +11,7 @@ router = APIRouter(tags=["overview"])
 @router.get("/overview")
 async def get_overview(db: AsyncSession = Depends(get_db)):
     snapshot = load_snapshot()
-    locations = (await db.execute(select(Location))).scalars().all()
-    latest_by_id = {}
-    for location in locations:
-        latest_by_id[location.id] = await latest_assessment(db, location.id)
+    latest_by_id = await latest_assessments(db)
 
     counts = {"low": 0, "moderate": 0, "high": 0, "extreme": 0, "unknown": 0}
     cards = []
@@ -50,6 +45,12 @@ async def get_countries():
 @router.get("/sources")
 async def get_sources():
     return load_sources()
+
+
+@router.get("/validation")
+async def get_validation():
+    """How past levels compare with recorded floods, droughts, and vegetation."""
+    return load_validation()
 
 
 @router.get("/health")

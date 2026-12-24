@@ -28,6 +28,38 @@
       "citation": "NASA Langley Research Center POWER Project. Prediction Of Worldwide Energy Resources."
     },
     {
+      "id": "chirps-v3",
+      "name": "CHIRPS v3.0 monthly rainfall, Climate Hazards Center",
+      "url": "https://www.chc.ucsb.edu/data/chirps3",
+      "license": "Public domain, also offered under CC BY 4.0",
+      "variables": ["monthly precipitation"],
+      "citation": "Funk, C. et al. (2026). The Climate Hazards Center Infrared Precipitation with Stations, Version 3. Scientific Data 13, 718. https://doi.org/10.1038/s41597-026-07096-4"
+    },
+    {
+      "id": "wfp-ndvi",
+      "name": "WFP subnational vegetation index (NDVI)",
+      "url": "https://data.humdata.org/organization/wfp",
+      "license": "CC BY",
+      "variables": ["10-day NDVI by district"],
+      "citation": "World Food Programme, from NASA MODIS data, through the Humanitarian Data Exchange."
+    },
+    {
+      "id": "dfo-floods",
+      "name": "Dartmouth Flood Observatory, Global Active Archive of Large Flood Events",
+      "url": "https://data.humdata.org/dataset/global-active-archive-of-large-flood-events-dfo",
+      "license": "CC BY",
+      "variables": ["recorded floods to 2019, used only for validation"],
+      "citation": "Brakenridge, G. R. Global Active Archive of Large Flood Events. Dartmouth Flood Observatory."
+    },
+    {
+      "id": "glide",
+      "name": "GLIDE disaster events",
+      "url": "https://glidenumber.net/",
+      "license": "CC BY-IGO",
+      "variables": ["recorded floods and droughts, used only for validation"],
+      "citation": "Asian Disaster Reduction Center, GLIDE, through the Humanitarian Data Exchange."
+    },
+    {
       "id": "natural-earth",
       "name": "Natural Earth 1:110m Admin 0 Countries",
       "url": "https://www.naturalearthdata.com/",

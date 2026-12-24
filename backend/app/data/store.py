@@ -27,6 +27,11 @@ def load_snapshot() -> dict:
     return _read_json(path)
 
 
+@lru_cache(maxsize=1)
+def load_validation() -> dict:
+    return _read_json(settings.DATA_DIR / "processed" / "validation.json")
+
+
 @lru_cache(maxsize=64)
 def load_analysis(location_id: str) -> dict:
     path = settings.DATA_DIR / "processed" / location_id / "analysis.json"
@@ -55,5 +60,6 @@ def clear_caches() -> None:
     load_catalog.cache_clear()
     load_sources.cache_clear()
     load_snapshot.cache_clear()
+    load_validation.cache_clear()
     load_analysis.cache_clear()
     load_geojson.cache_clear()

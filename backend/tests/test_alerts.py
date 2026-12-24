@@ -8,13 +8,17 @@ def test_drought_alert_uses_local_numbers():
         {
             "drought_level": "high",
             "spi3": -1.42,
-            "rain_30day_mm": 4.2,
-            "consecutive_dry_days": 27,
+            "drought_month": "2026-11",
+            "rain_3month_mm": 41.5,
+            "rain_3month_normal_mm": 160.2,
+            "vegetation_status": "no_data",
         },
     )
     assert "Baidoa" in message
     assert "high drought" in message
     assert "-1.42" in message
+    assert "41.5 mm of rain, against 160.2 mm" in message
+    assert "Vegetation" not in message
     assert context["generator"] == "local-template"
 
 

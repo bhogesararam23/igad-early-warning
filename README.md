@@ -10,13 +10,15 @@ It turns thirty years of open climate data into one risk level per site, shows t
 ![Regional overview with risk counts, a map of 34 sites, and the site list](docs/images/overview.webp)
 
 > [!IMPORTANT]
-> This is a working prototype, not an official warning service. Its thresholds have not been checked against recorded droughts and floods, and its data stops at 15 December 2026. Always follow your national meteorological service. The open problems are listed in [Status and known gaps](docs/status.md).
+> This is a working prototype, not an official warning service. Tested against past events, its drought levels are a fair match and its flood levels only a weak one ([results](docs/methodology.md#validation)). Its data stops at 15 December 2026. Always follow your national meteorological service. The open problems are listed in [Status and known gaps](docs/status.md).
 
 ## What it does
 
 - **Monitors 34 sites**, from Port Sudan to Kampala, with daily data since 1994.
 - **Classifies drought** with the Standardized Precipitation Index (SPI), comparing recent rain with what is normal for that place and season.
+- **Adds a second opinion** from satellite vegetation, so a drought warning can be checked.
 - **Classifies floods** by how unusual the latest rain and river flow are in the site's own record.
+- **Publishes its own accuracy**, measured against 139 recorded floods, 47 drought emergencies, and 24 years of vegetation data.
 - **Rejects bad river data** and says why, instead of showing a misleading level.
 - **Writes plain-language alerts** from templates, with a suggested action.
 - **Works without a network.** No API key, account, cloud service, or language model.
@@ -25,7 +27,7 @@ It turns thirty years of open climate data into one risk level per site, shows t
 
 | One site in detail | Alerts |
 | --- | --- |
-| [![Gambela site page with statistics, charts, and an extreme drought alert](docs/images/site-gambela.webp)](docs/images/site-gambela.webp) | [![List of regional drought alerts](docs/images/alerts.webp)](docs/images/alerts.webp) |
+| [![Gambela site page with statistics, charts, and a moderate drought alert](docs/images/site-gambela.webp)](docs/images/site-gambela.webp) | [![Regional alerts sorted by severity, with filters](docs/images/alerts.webp)](docs/images/alerts.webp) |
 
 The [user guide](docs/user-guide.md) walks through every screen.
 
@@ -62,13 +64,13 @@ The first start creates a small SQLite database at `data/igad.db`. All climate d
 
 ```mermaid
 flowchart LR
-    A[Open data services] -->|download script, run by a maintainer| B[(Raw archive<br/>data/raw)]
-    B -->|analysis script| C[(Processed results<br/>data/processed)]
+    A[Open data services] -->|download scripts, run by a maintainer| B[(Raw archive<br/>data/raw)]
+    B -->|analysis and validation scripts| C[(Processed results<br/>data/processed)]
     C --> D[FastAPI service<br/>and SQLite]
     D --> E[React dashboard]
 ```
 
-Only the download script uses the network. Everything to its right runs from files in this repository.
+Only the download scripts use the network. Everything to its right runs from files in this repository.
 
 | Hazard | Compared with | Moderate | High | Extreme |
 | --- | --- | --- | --- | --- |
@@ -79,13 +81,13 @@ The site's level is the worse of the two. [Methodology](docs/methodology.md) exp
 
 ## Current snapshot
 
-Data to 15 December 2026, analysed on 24 December 2026:
+Daily data to 15 December and drought data to the end of November 2026, analysed on 24 December 2026:
 
 | Low | Moderate | High | Extreme |
 | --- | --- | --- | --- |
-| 24 | 6 | 3 (Malakal, Wau, Moroto) | 1 (Gambela) |
+| 19 | 11 | 3 (El Fasher, Malakal, Nairobi) | 1 (Gulu) |
 
-All ten active alerts are for drought.
+All 15 active alerts are for drought. Gulu is a useful example of the second opinion: it had 367 mm of rain in three months against a normal 546 mm, yet its vegetation is above normal, so its alert says to check local conditions first.
 
 ## Documentation
 
@@ -105,18 +107,21 @@ All ten active alerts are for drought.
 
 ```bash
 cd backend && ../.venv/bin/python -m pytest
-cd frontend && npm run build
+cd frontend && npm test && npm run build
 ```
 
-GitHub Actions runs both on every pull request. The dashboard has no automated tests yet.
+GitHub Actions runs these on every pull request.
 
 ## Data and license
 
 The code is released under the [MIT License](LICENSE). The data keeps its publishers' terms:
 
-- **ERA5 through Open-Meteo:** climate for 7 sites
-- **NASA POWER:** climate for 27 sites
+- **CHIRPS v3:** monthly rainfall, public domain
+- **ERA5 through Open-Meteo:** daily climate for 7 sites
+- **NASA POWER:** daily climate for 27 sites
 - **GloFAS through Open-Meteo:** river flow for 13 sites
+- **WFP, from NASA MODIS:** vegetation, CC BY
+- **Dartmouth Flood Observatory (CC BY) and GLIDE (CC BY-IGO):** past events, for validation
 - **Natural Earth:** country boundaries, public domain
 
 Open-Meteo offers its free service for non-commercial use, so check its terms before using this archive commercially. Citations are in [Data](docs/data.md). Boundaries on the map come from Natural Earth and do not express a position on any territory.

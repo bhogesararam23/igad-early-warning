@@ -1,37 +1,135 @@
 import importlib.util
 import json
+import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
-SPEC = importlib.util.spec_from_file_location("download_open_data", ROOT / "scripts" / "download_open_data.py")
-download = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(download)
+SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 
 
-def test_manifest_stays_correct_when_a_run_fails_half_way(monkeypatch, tmp_path):
-    catalog = tmp_path / "locations.json"
-    catalog.write_text(json.dumps({"locations": [{"id": "new"}, {"id": "kept"}]}))
-    manifest = tmp_path / "manifest.json"
-    old = {"climate": {"source": "open-meteo-era5"}, "discharge": None}
-    manifest.write_text(json.dumps({"locations": {"new": old, "kept": old}}))
-    monkeypatch.setattr(download, "CATALOG_PATH", catalog)
-    monkeypatch.setattr(download, "MANIFEST_PATH", manifest)
-    fetched = {"new": {"source": "nasa-power"}}
-    monkeypatch.setattr(
-        download, "download_power_climate", lambda location: fetched.pop(location["id"], {"cached": True})
-    )
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
-    def fail(_locations):
-        raise RuntimeError("network down")
 
-    monkeypatch.setattr(download, "download_discharge_batch", fail)
-    with pytest.raises(RuntimeError):
-        download.main()
-    monkeypatch.setattr(download, "download_discharge_batch", lambda _locations: {})
-    download.main()
+daily = load("download_open_data")
+monthly = load("download_monthly_data")
+events = load("download_event_records")
 
-    locations = json.loads(manifest.read_text())["locations"]
-    assert locations["new"]["climate"]["source"] == "nasa-power"
-    assert locations["kept"]["climate"]["source"] == "open-meteo-era5"
+
+@pytest.fixture
+def archive(monkeypatch, tmp_path):
+    (tmp_path / "locations.json").write_text(json.dumps({"locations": [{"id": "new"}, {"id": "kept"}]}))
+    monkeypatch.setattr(daily, "CATALOG_PATH", tmp_path / "locations.json")
+    monkeypatch.setattr(daily, "MANIFEST_PATH", tmp_path / "manifest.json")
+    monkeypatch.setattr(daily, "CLIMATE_DIR", tmp_path / "climate")
+    monkeypatch.setattr(daily, "DISCHARGE_DIR", tmp_path / "discharge")
+    old = {"climate": {"source": daily.ERA5}, "discharge": None}
+    daily.MANIFEST_PATH.write_text(json.dumps({"locations": {"kept": old}}))
+    return tmp_path
+
+
+def rain_rows(start, end, value):
+    return [
+        {"date": (start + timedelta(days=offset)).isoformat(), "precipitation_sum": value}
+        for offset in range((end - start).days + 1)
+    ]
+
+
+def test_refresh_extends_a_file_and_replaces_only_recent_values(monkeypatch, archive):
+    path = daily.CLIMATE_DIR / "kept.csv.gz"
+    daily.write_csv_gz(path, ["date", *daily.CLIMATE_VARS], rain_rows(date(2026, 1, 1), date(2026, 6, 30), 1.0))
+    requested = {}
+
+    def provider(location, start, end):
+        requested[location["id"]] = start
+        return rain_rows(start, end, 2.0)
+
+    monkeypatch.setattr(daily, "fetch_era5", provider)
+    monkeypatch.setattr(daily, "fetch_power", provider)
+    assert daily.update(date(2026, 7, 10)) == []
+
+    assert requested == {"new": daily.CLIMATE_START, "kept": date(2026, 3, 2)}
+    rows = {row["date"]: row["precipitation_sum"] for row in daily.read_csv_gz(path)}
+    assert len(rows) == 191
+    assert (rows["2026-03-01"], rows["2026-03-02"], rows["2026-07-10"]) == ("1.0", "2.0", "2.0")
+    manifest = json.loads(daily.MANIFEST_PATH.read_text())["locations"]
+    assert manifest["new"]["climate"]["source"] == daily.POWER
+    assert manifest["kept"]["climate"] == {"source": daily.ERA5, "records": 191, "start": "2026-01-01", "end": "2026-07-10"}
+
+
+def test_one_failing_provider_keeps_the_old_file_and_is_reported(monkeypatch, archive):
+    path = daily.CLIMATE_DIR / "kept.csv.gz"
+    daily.write_csv_gz(path, ["date", *daily.CLIMATE_VARS], rain_rows(date(2026, 1, 1), date(2026, 1, 9), 1.0))
+    before = path.read_bytes()
+
+    def broken(*_):
+        raise RuntimeError("too many requests")
+
+    monkeypatch.setattr(daily, "fetch_era5", broken)
+    monkeypatch.setattr(daily, "fetch_power", lambda _, start, end: rain_rows(end, end, 2.0))
+    assert daily.update(date(2026, 2, 1)) == ["kept"]
+    assert path.read_bytes() == before
+    manifest = json.loads(daily.MANIFEST_PATH.read_text())["locations"]
+    assert manifest["kept"]["climate"] == {"source": daily.ERA5}
+    assert manifest["new"]["climate"]["end"] == "2026-02-01"
+
+
+def test_blank_values_never_replace_known_ones():
+    old = [{"date": "2026-01-01", "rain": "5"}, {"date": "2026-01-02", "rain": "6"}]
+    new = [{"date": "2026-01-02", "rain": None}, {"date": "2026-01-03", "rain": 7}, {"date": "2026-01-04", "rain": None}]
+    merged = daily.merge_rows(old, new, "rain")
+    assert [row["rain"] for row in merged] == ["5", "6", 7]
+
+
+def test_only_missing_and_recent_months_are_fetched():
+    table = {"%d-%02d" % month: {"a": "1.0"} for month in monthly.month_range(monthly.RAINFALL_START, (2026, 9))}
+    table["2001-05"] = {"a": ""}
+    assert monthly.months_to_fetch(table, ["a"], (2026, 11)) == [(2001, 5), (2026, 9), (2026, 10), (2026, 11)]
+    assert monthly.last_finished_month(date(2026, 1, 3)) == (2025, 12)
+
+
+def test_vegetation_is_weighted_by_pixels_and_skips_partial_months():
+    header = "date,adm_level,PCODE,n_pixels,vim"
+    rows = [f"2026-10-{day},2,X1,{pixels},{value}" for day in ("01", "11", "21") for pixels, value in ((3, 0.2), (1, 0.6))]
+    rows += ["2026-11-01,2,X1,3,0.2", "2026-10-01,1,X1,3,0.9"]
+    table = monthly.monthly_vegetation([header, *rows], {("2", "X1"): ["site"]})
+    assert table == {"2026-10": {"site": "0.3000"}}
+
+
+def test_reports_are_matched_to_whole_place_names():
+    sites = [{"id": "ug-gulu", "name": "Gulu"}, {"id": "so-beledweyne", "name": "Beledweyne"}]
+    assert events.named_sites("Floods in Bugulu and Belet Weyne", sites) == ["so-beledweyne"]
+    assert events.named_sites("Gulu district", sites) == ["ug-gulu"]
+
+
+def test_reports_of_the_same_flood_are_merged():
+    floods = [
+        ("a", date(2020, 5, 1), date(2020, 5, 10), "DFO"),
+        ("a", date(2020, 5, 20), date(2020, 6, 3), "GLIDE"),
+        ("a", date(2020, 9, 1), date(2020, 9, 2), "GLIDE"),
+        ("b", date(2020, 5, 2), date(2020, 5, 3), "GLIDE"),
+    ]
+    assert events.merge_floods(floods) == [("a", date(2020, 5, 1), date(2020, 6, 3), "DFO+GLIDE"), *floods[2:]]
+
+
+def test_validation_separates_real_signals_from_noise():
+    sys.path.insert(0, str(SCRIPTS))
+    validate = load("validate_levels")
+    result = validate.compare([0.9, 0.8, 0.99], [0.1, 0.2, 0.3, 0.85], {"high": 0.8})
+    assert result["levels"]["high"] == {"caught": 1.0, "ordinary": 0.25}
+    assert result["separation"] == round(11 / 12, 2)
+    assert validate.compare([1, 2, 3], [1, 2, 3], {})["separation"] == 0.5
+
+    start = date(1994, 1, 1)
+    scores = {start + timedelta(days=offset): 0.0 for offset in range(365 * 12)}
+    scores[date(2000, 5, 3)] = 1.0
+    floods = [{"location_id": "a", "start": "2000-05-05", "end": "2000-05-08"}]
+    checked = validate.validate_floods({"a": scores}, floods)
+    assert checked["events"] == 1
+    assert checked["ordinary_periods"] == 10
+    assert checked["separation"] == 1.0

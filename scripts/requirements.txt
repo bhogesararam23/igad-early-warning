@@ -1,0 +1,5 @@
+# Needed only by maintainers who refresh the archives, not by the application.
+# CHIRPS files, scripts/download_monthly_data.py
+rasterio>=1.4,<2
+# Dartmouth flood archive, scripts/download_event_records.py
+pyshp>=2.3,<4

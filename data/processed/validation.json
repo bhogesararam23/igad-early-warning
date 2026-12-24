@@ -1,0 +1,72 @@
+{
+  "generated_on": "2026-12-24",
+  "flood": {
+    "events": 139,
+    "ordinary_periods": 3780,
+    "separation": 0.6,
+    "separation_range": [
+      0.56,
+      0.64
+    ],
+    "levels": {
+      "moderate": {
+        "caught": 0.791,
+        "ordinary": 0.604
+      },
+      "high": {
+        "caught": 0.439,
+        "ordinary": 0.317
+      },
+      "extreme": {
+        "caught": 0.065,
+        "ordinary": 0.061
+      }
+    }
+  },
+  "drought_vegetation": {
+    "events": 1227,
+    "ordinary_periods": 7222,
+    "separation": 0.77,
+    "separation_range": [
+      0.76,
+      0.79
+    ],
+    "levels": {
+      "moderate": {
+        "caught": 0.682,
+        "ordinary": 0.278
+      },
+      "high": {
+        "caught": 0.436,
+        "ordinary": 0.107
+      },
+      "extreme": {
+        "caught": 0.206,
+        "ordinary": 0.037
+      }
+    }
+  },
+  "drought_emergencies": {
+    "events": 47,
+    "ordinary_periods": 2307,
+    "separation": 0.61,
+    "separation_range": [
+      0.54,
+      0.68
+    ],
+    "levels": {
+      "moderate": {
+        "caught": 0.809,
+        "ordinary": 0.655
+      },
+      "high": {
+        "caught": 0.489,
+        "ordinary": 0.308
+      },
+      "extreme": {
+        "caught": 0.17,
+        "ordinary": 0.107
+      }
+    }
+  }
+}

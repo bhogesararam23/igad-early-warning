@@ -19,3 +19,12 @@ body {
 #root {
   min-height: 100vh;
 }
+
+.map-site:focus {
+  outline: none;
+}
+
+.map-site:focus-visible circle {
+  stroke: #fef3c7;
+  stroke-width: 4;
+}

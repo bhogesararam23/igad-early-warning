@@ -1,11 +1,13 @@
-"""Download open climate and river-discharge archives for offline use.
+"""Bring the daily climate and river archives up to date.
 
-This script is the only part of the project that contacts external services.
-The running application never calls these APIs.
+Existing files are extended, and their most recent months are fetched again
+because providers revise recent values. Missing files are downloaded in full.
+Only maintainers run this script. The application never contacts these services.
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
 import gzip
 import json
@@ -14,7 +16,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,10 +24,12 @@ CATALOG_PATH = ROOT / "data" / "catalog" / "locations.json"
 CLIMATE_DIR = ROOT / "data" / "raw" / "climate"
 DISCHARGE_DIR = ROOT / "data" / "raw" / "discharge"
 MANIFEST_PATH = ROOT / "data" / "raw" / "manifest.json"
-START_DATE = "19940101"
-END_DATE = "20261215"
-DISCHARGE_START_YEAR = 1997
-DISCHARGE_END = "2026-12-15"
+CLIMATE_START = date(1994, 1, 1)
+DISCHARGE_START = date(1997, 1, 1)
+# Both climate providers have complete data by then.
+REPORTING_DELAY_DAYS = 5
+# Recent values are provisional, so this much of each file is replaced.
+REVISION_DAYS = 120
 CHUNK_YEARS = 5
 CLIMATE_VARS = [
     "precipitation_sum",
@@ -35,6 +39,8 @@ CLIMATE_VARS = [
     "temperature_2m_min",
     "et0_fao_evapotranspiration",
 ]
+ERA5 = "open-meteo-era5"
+POWER = "nasa-power"
 USER_AGENT = "igad-early-warning/1.0 (open-data archive; offline early warning)"
 PAUSE_SECONDS = 1.2
 POWER_FILL = -999.0
@@ -44,7 +50,8 @@ def log(message: str) -> None:
     print(message, flush=True)
 
 
-def fetch_json(url: str, retries: int = 8):
+def fetch_json(base: str, params: dict, retries: int = 5):
+    url = f"{base}?{urllib.parse.urlencode(params)}"
     last_error: Exception | None = None
     for attempt in range(retries):
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
@@ -54,202 +61,226 @@ def fetch_json(url: str, retries: int = 8):
             time.sleep(PAUSE_SECONDS)
             return payload
         except urllib.error.HTTPError as exc:
+            if exc.code == 429 and b"Daily" in exc.read():
+                raise RuntimeError(f"Daily request limit reached at {base}") from exc
             last_error = exc
             wait = 15 * (attempt + 1) if exc.code == 429 else 3 * (attempt + 1)
-            log(f"HTTP {exc.code}; waiting {wait}s")
-            time.sleep(wait)
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        except (OSError, json.JSONDecodeError) as exc:
             last_error = exc
             wait = 4 * (attempt + 1)
-            log(f"Retry after error: {exc}; waiting {wait}s")
-            time.sleep(wait)
-    raise RuntimeError(f"Failed to fetch {url}: {last_error}")
+        log(f"Retry after error: {last_error}; waiting {wait}s")
+        time.sleep(wait)
+    raise RuntimeError(f"Failed to fetch {base}: {last_error}")
+
+
+def read_csv_gz(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    with gzip.open(path, "rt", encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
 
 
 def write_csv_gz(path: Path, fieldnames: list[str], rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with gzip.open(path, "wt", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(rows)
+    # A fixed timestamp keeps unchanged data byte-identical in git.
+    with path.open("wb") as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as packed:
+        lines = [",".join(fieldnames)]
+        lines += [",".join("" if row.get(name) is None else str(row[name]) for name in fieldnames) for row in rows]
+        packed.write(("\r\n".join(lines) + "\r\n").encode("utf-8"))
+
+
+def fetch_start(rows: list[dict], first_day: date) -> date:
+    """First day to request: everything, or only the part that may still change."""
+    if not rows:
+        return first_day
+    return max(first_day, date.fromisoformat(rows[-1]["date"]) - timedelta(days=REVISION_DAYS))
+
+
+def merge_rows(existing: list[dict], fetched: list[dict], value: str) -> list[dict]:
+    """Replace existing days with fetched ones, but never a value with a blank."""
+    merged = {row["date"]: row for row in existing}
+    for row in fetched:
+        if row.get(value) is None and merged.get(row["date"], {}).get(value) not in (None, ""):
+            continue
+        merged[row["date"]] = row
+    rows = [merged[day] for day in sorted(merged)]
+    while rows and rows[-1].get(value) in (None, ""):
+        rows.pop()
+    return rows
 
 
 def clean_power(value):
     if value is None:
         return None
     number = float(value)
-    if number <= POWER_FILL + 1:
-        return None
-    return number
+    return None if number <= POWER_FILL + 1 else number
 
 
-def download_power_climate(location: dict) -> dict:
-    path = CLIMATE_DIR / f"{location['id']}.csv.gz"
-    if path.exists() and path.stat().st_size > 1000:
-        log(f"Climate {location['id']} already present")
-        return {"cached": True, "source": "existing-archive"}
-    query = urllib.parse.urlencode(
+def fetch_power(location: dict, start: date, end: date) -> list[dict]:
+    payload = fetch_json(
+        "https://power.larc.nasa.gov/api/temporal/daily/point",
         {
             "parameters": "PRECTOTCORR,T2M_MAX,T2M_MIN",
             "community": "AG",
             "longitude": location["longitude"],
             "latitude": location["latitude"],
-            "start": START_DATE,
-            "end": END_DATE,
+            "start": start.strftime("%Y%m%d"),
+            "end": end.strftime("%Y%m%d"),
             "format": "JSON",
-        }
+        },
     )
-    log(f"POWER climate {location['id']}")
-    payload = fetch_json(f"https://power.larc.nasa.gov/api/temporal/daily/point?{query}")
     params = payload["properties"]["parameter"]
     rows = []
     for stamp, precip in params["PRECTOTCORR"].items():
-        day = datetime.strptime(stamp, "%Y%m%d").date().isoformat()
-        precip_value = clean_power(precip)
+        rain = clean_power(precip)
         rows.append(
             {
-                "date": day,
-                "precipitation_sum": precip_value,
-                "rain_sum": precip_value,
-                "precipitation_hours": None,
+                "date": datetime.strptime(stamp, "%Y%m%d").date().isoformat(),
+                "precipitation_sum": rain,
+                "rain_sum": rain,
                 "temperature_2m_max": clean_power(params["T2M_MAX"].get(stamp)),
                 "temperature_2m_min": clean_power(params["T2M_MIN"].get(stamp)),
-                "et0_fao_evapotranspiration": None,
             }
         )
-    write_csv_gz(path, ["date", *CLIMATE_VARS], rows)
-    return {
-        "source": "nasa-power",
-        "records": len(rows),
-        "start": rows[0]["date"] if rows else None,
-        "end": rows[-1]["date"] if rows else None,
-    }
+    return rows
 
 
-def year_windows(start_year: int, end_date: str) -> list[tuple[str, str]]:
-    end_year = int(end_date[:4])
-    windows = []
-    year = start_year
-    while year <= end_year:
-        chunk_end_year = min(year + CHUNK_YEARS - 1, end_year)
-        start = f"{year}-01-01"
-        end = end_date if chunk_end_year == end_year else f"{chunk_end_year}-12-31"
-        windows.append((start, end))
-        year = chunk_end_year + 1
-    return windows
-
-
-def as_list(payload):
-    return payload if isinstance(payload, list) else [payload]
-
-
-def download_discharge_batch(locations: list[dict]) -> dict:
-    river_locations = [location for location in locations if location.get("river_name")]
-    missing = [
-        location
-        for location in river_locations
-        if not (DISCHARGE_DIR / f"{location['id']}.csv.gz").exists()
-    ]
-    results = {
-        location["id"]: {"cached": True}
-        for location in river_locations
-        if (DISCHARGE_DIR / f"{location['id']}.csv.gz").exists()
-    }
-    if not missing:
-        log("All discharge files already present")
-        return results
-
-    series = {location["id"]: [] for location in missing}
-    meta = {location["id"]: {} for location in missing}
-    latitudes = ",".join(str(location.get("river_latitude", location["latitude"])) for location in missing)
-    longitudes = ",".join(str(location.get("river_longitude", location["longitude"])) for location in missing)
-
-    for start, end in year_windows(DISCHARGE_START_YEAR, DISCHARGE_END):
-        log(f"Discharge batch {start}..{end} for {len(missing)} rivers")
-        query = urllib.parse.urlencode(
+def fetch_era5(location: dict, start: date, end: date) -> list[dict]:
+    rows = []
+    for first, last in windows(start, end):
+        payload = fetch_json(
+            "https://archive-api.open-meteo.com/v1/archive",
             {
-                "latitude": latitudes,
-                "longitude": longitudes,
-                "start_date": start,
-                "end_date": end,
-                "daily": "river_discharge",
+                "latitude": location["latitude"],
+                "longitude": location["longitude"],
+                "start_date": first.isoformat(),
+                "end_date": last.isoformat(),
+                "daily": ",".join(CLIMATE_VARS),
                 "timezone": "GMT",
-            }
+            },
         )
-        payload = as_list(fetch_json(f"https://flood-api.open-meteo.com/v1/flood?{query}"))
-        if len(payload) != len(missing):
-            raise RuntimeError(f"Expected {len(missing)} discharge payloads, got {len(payload)}")
-        for location, item in zip(missing, payload):
-            daily = item["daily"]
-            meta[location["id"]] = {
-                "grid_latitude": item.get("latitude"),
-                "grid_longitude": item.get("longitude"),
-                "river_name": location.get("river_name"),
-            }
-            for day, value in zip(daily["time"], daily["river_discharge"]):
-                series[location["id"]].append({"date": day, "river_discharge": value})
-
-    for location in missing:
-        rows = series[location["id"]]
-        valid = sum(1 for row in rows if row["river_discharge"] not in (None, ""))
-        if valid < 365:
-            log(f"Skipping weak discharge series for {location['id']} ({valid} valid days)")
-            results[location["id"]] = {"skipped": True, "valid_records": valid}
-            continue
-        write_csv_gz(DISCHARGE_DIR / f"{location['id']}.csv.gz", ["date", "river_discharge"], rows)
-        results[location["id"]] = {
-            **meta[location["id"]],
-            "records": len(rows),
-            "valid_records": valid,
-            "start": rows[0]["date"] if rows else None,
-            "end": rows[-1]["date"] if rows else None,
-        }
-        log(f"Wrote discharge {location['id']} ({valid} valid days)")
-    return results
+        daily = payload["daily"]
+        for index, day in enumerate(daily["time"]):
+            rows.append({"date": day, **{name: daily[name][index] for name in CLIMATE_VARS}})
+    return rows
 
 
-def main() -> None:
-    locations = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))["locations"]
-    previous = {}
-    if MANIFEST_PATH.exists():
-        previous = json.loads(MANIFEST_PATH.read_text(encoding="utf-8")).get("locations", {})
-    entries = {
-        location["id"]: {
-            "climate": previous.get(location["id"], {}).get("climate"),
-            "discharge": previous.get(location["id"], {}).get("discharge"),
-        }
-        for location in locations
-    }
+def windows(start: date, end: date) -> list[tuple[date, date]]:
+    result = []
+    while start <= end:
+        last = min(date(start.year + CHUNK_YEARS - 1, 12, 31), end)
+        result.append((start, last))
+        start = last + timedelta(days=1)
+    return result
 
-    def record(location_id: str, kind: str, meta: dict) -> None:
-        # A cached file keeps its known source. A new file is recorded at once,
-        # so a later failure in the same run cannot leave the old entry behind.
-        if meta.get("cached") and entries[location_id][kind]:
-            return
-        entries[location_id][kind] = meta
-        write_manifest(entries)
 
+def update_climate(location: dict, source: str, end: date) -> dict:
+    path = CLIMATE_DIR / f"{location['id']}.csv.gz"
+    existing = read_csv_gz(path)
+    start = fetch_start(existing, CLIMATE_START)
+    log(f"Climate {location['id']} from {source}, {start} to {end}")
+    fetch = fetch_era5 if source == ERA5 else fetch_power
+    rows = merge_rows(existing, fetch(location, start, end), "precipitation_sum")
+    write_csv_gz(path, ["date", *CLIMATE_VARS], rows)
+    return {"source": source, "records": len(rows), "start": rows[0]["date"], "end": rows[-1]["date"]}
+
+
+def update_discharge(locations: list[dict], end: date) -> dict:
+    """Update all rivers that need the same period in one request per window."""
+    groups: dict[date, list[dict]] = {}
+    existing = {}
     for location in locations:
-        record(location["id"], "climate", download_power_climate(location))
-    for location_id, meta in download_discharge_batch(locations).items():
-        record(location_id, "discharge", meta)
-    write_manifest(entries)
-    log(f"Wrote {MANIFEST_PATH}")
+        existing[location["id"]] = read_csv_gz(DISCHARGE_DIR / f"{location['id']}.csv.gz")
+        groups.setdefault(fetch_start(existing[location["id"]], DISCHARGE_START), []).append(location)
+
+    results = {}
+    for start, members in groups.items():
+        fetched = {location["id"]: [] for location in members}
+        meta = {}
+        for first, last in windows(start, end):
+            log(f"Discharge {first} to {last} for {len(members)} rivers")
+            payload = fetch_json(
+                "https://flood-api.open-meteo.com/v1/flood",
+                {
+                    "latitude": ",".join(str(item["river_latitude"]) for item in members),
+                    "longitude": ",".join(str(item["river_longitude"]) for item in members),
+                    "start_date": first.isoformat(),
+                    "end_date": last.isoformat(),
+                    "daily": "river_discharge",
+                    "timezone": "GMT",
+                },
+            )
+            payload = payload if isinstance(payload, list) else [payload]
+            if len(payload) != len(members):
+                raise RuntimeError(f"Expected {len(members)} discharge series, got {len(payload)}")
+            for location, item in zip(members, payload):
+                meta[location["id"]] = {"grid_latitude": item["latitude"], "grid_longitude": item["longitude"]}
+                fetched[location["id"]] += [
+                    {"date": day, "river_discharge": value}
+                    for day, value in zip(item["daily"]["time"], item["daily"]["river_discharge"])
+                ]
+        for location in members:
+            key = location["id"]
+            rows = merge_rows(existing[key], fetched[key], "river_discharge")
+            write_csv_gz(DISCHARGE_DIR / f"{key}.csv.gz", ["date", "river_discharge"], rows)
+            results[key] = {
+                **meta[key],
+                "river_name": location["river_name"],
+                "records": len(rows),
+                "start": rows[0]["date"],
+                "end": rows[-1]["date"],
+            }
+    return results
 
 
 def write_manifest(entries: dict) -> None:
     manifest = {
         "generated_on": date.today().isoformat(),
-        "climate_source": "open-meteo-era5 where already archived, otherwise nasa-power",
+        "climate_source": f"{ERA5} or {POWER}, see each site",
         "discharge_source": "open-meteo-glofas",
         "locations": entries,
     }
-    MANIFEST_PATH.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    MANIFEST_PATH.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+
+def update(end: date) -> list[str]:
+    """Update every archive and return the ones that failed, which keep their old files."""
+    failed = []
+    locations = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))["locations"]
+    previous = {}
+    if MANIFEST_PATH.exists():
+        previous = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["locations"]
+    entries = {item["id"]: previous.get(item["id"], {"climate": None, "discharge": None}) for item in locations}
+    for location in locations:
+        # A site keeps its source, because mixing sources inside one record would look like a change in climate.
+        source = (entries[location["id"]].get("climate") or {}).get("source", POWER)
+        try:
+            entries[location["id"]]["climate"] = update_climate(location, source, end)
+        except (RuntimeError, KeyError) as exc:
+            log(f"Skipped {location['id']}: {exc}")
+            failed.append(location["id"])
+        write_manifest(entries)
+    try:
+        for key, meta in update_discharge([item for item in locations if item.get("river_name")], end).items():
+            entries[key]["discharge"] = meta
+    except (RuntimeError, KeyError) as exc:
+        log(f"Skipped rivers: {exc}")
+        failed.append("rivers")
+    write_manifest(entries)
+    return failed
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--end", type=date.fromisoformat, help="last day to fetch, YYYY-MM-DD")
+    args = parser.parse_args()
+    end = args.end or date.today() - timedelta(days=REPORTING_DELAY_DAYS)
+    failed = update(end)
+    if failed:
+        log(f"Not updated: {', '.join(failed)}. Run the script again before publishing.")
+        sys.exit(1)
+    log(f"Archive updated to {end}")
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except Exception as exc:
-        log(f"Download failed: {exc}")
-        sys.exit(1)
+    main()
