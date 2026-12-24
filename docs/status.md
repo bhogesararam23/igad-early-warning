@@ -1,6 +1,6 @@
 # Status and outdated items
 
-This file lists what is incomplete, stale, or inconsistent in the repository as of 2026-12-23. Update it when an item is fixed.
+This file lists what is incomplete, stale, or inconsistent in the repository as of 2026-12-24. Update it when an item is fixed.
 
 ## Code that is outdated or incomplete
 
@@ -13,9 +13,10 @@ This file lists what is incomplete, stale, or inconsistent in the repository as 
 | `scripts/download_open_data.py` | `END_DATE` and `DISCHARGE_END` are fixed strings (2026-12-15). | A refresh needs a manual edit first. |
 | `scripts/download_open_data.py` | `PAUSE_SECONDS`, retry counts, and NASA POWER missing-value cleanup are simple. | Rate limits or new missing-value codes can still fail a run. |
 | `scripts/filter_igad_geojson.py` | Reads `data/geo/ne_110m_admin_0_countries.geojson`, which is gitignored and absent. | The script cannot run without a manual download. |
-| `scripts/analyze_climate.py` | `consecutive_dry_days` computes `streak` and `best`, but returns the current streak. | The name and field meaning are the current dry streak, not the longest streak. |
 | `scripts/analyze_climate.py` | Mixed ERA5 and NASA POWER input; NASA rows have no ET0. | `et0_mm` is null and `water_balance_mm` equals precipitation for 27 sites. |
-| `scripts/analyze_climate.py` | Uses only p99 for the flood score; p90 and p95 are stored but unused. | Method text mentions percentiles but scoring uses one threshold. |
+| `data/raw/discharge` | The upstream model run changed on 2026-12-10 and the newer values do not match the record. | The last usable river value is 2026-12-09. If upstream does not recover, river scoring stops 10 days later and flood watch uses rain only. |
+| `data/raw/discharge/ss-wau.csv.gz` | Modelled Jur flow fades from about 49 m³/s (1997) to 0 (2025). | Wau has no river-based flood watch. |
+| `scripts/analyze_climate.py` | Flood classes are ranks, not calibrated against recorded floods. | A class says how unusual a value is, not how much damage to expect. |
 
 ### Backend
 
@@ -24,10 +25,7 @@ This file lists what is incomplete, stale, or inconsistent in the repository as 
 | `backend/app/api/routes_overview.py` | One assessment query per site. | 34 queries per `/overview` call. Fine now, slow at scale. |
 | `backend/app/api/routes_alerts.py` | Default limit 50, no total count. | Callers cannot tell when more alerts exist. |
 | `backend/app/api/routes_locations.py` | Analysis route has no response model. | Response shape is not validated or documented by the API schema. |
-| `backend/app/services/assessment.py` | `explain()` always starts with "Drought is classified from SPI-3", even when SPI-3 is missing. | Explanation can show `None`. |
 | `backend/app/models` and `alembic` | Startup creates tables with `create_all`; migration 001 now matches the models but nothing enforces that. | A model change must update the migration by hand. |
-| `backend/app/config.py` | `DATA_DIR` cannot be set by environment. | Tests and alternate archives must use the repository `data/` folder. |
-| `backend/tests` | No tests for flood scoring, analysis script output, or snapshot refresh with a new date. | Regressions in those areas are not caught. |
 
 ### Frontend
 
@@ -46,7 +44,6 @@ This file lists what is incomplete, stale, or inconsistent in the repository as 
 | --- | --- | --- |
 | `backend/.env.sample` | Relative SQLite URL `../data/igad.db`. | Works only when the API starts from `backend/`. |
 | `backend/requirements.txt` | Includes `pyyaml`, `alembic`, `numpy`, `pytest-asyncio`, and `httpx`. | Current app code uses only some of these directly; Alembic is optional. |
-| `data/raw/manifest.json` | Says `existing-archive` for the first seven sites, not which source. | Source per cached site must be inferred from columns. |
 | `backend/alembic/README` | Generic Alembic text only. | No project-specific migration steps. |
 
 ## Past documentation that is now wrong
@@ -55,6 +52,16 @@ Older revisions of the README described a live PostgreSQL + Gemini prototype wit
 
 ## Fixed in the latest work
 
+- An unfinished month is compared with the same days in earlier years. Before, mid-month snapshots overstated drought; Massawa and Kisumu were each one class too high.
+- Flood scoring uses true percentile ranks instead of a ratio to the 99th percentile, which reported a flood watch at Malakal and Juba on almost half of all days.
+- River points for Gode, Semera, Gambela, Mandera, and Kismayo now sit on the real channel.
+- River values are ignored after an upstream model change, when stale, and when the record drifts; `river_status` states the reason.
+- Corrected results replace stored ones on restart, and alerts from earlier snapshots are hidden by default.
+- South Sudan is back on the map.
+- The download script keeps manifest entries of cached files, and the manifest names ERA5 for the first seven sites.
+- `explain()` no longer prints `None`.
+- `DATA_DIR` was listed here as not configurable; it can be set by environment variable.
+- CI runs the backend tests and the frontend build.
 - `backend/requirements.txt` now asks for `sqlalchemy[asyncio]`, which installs `greenlet`. Before this, a fresh install failed to start the async API.
 - Alembic `env.py` no longer imports deleted models; migration 001 matches the current tables.
 - Startup now stores assessments and alerts for snapshot dates not yet present, instead of only when the table was empty.

@@ -28,8 +28,8 @@ backend/app/
 
 1. `Base.metadata.create_all` creates the tables if they do not exist.
 2. `seed_locations` inserts catalog sites that are missing.
-3. `persist_assessments` reads `snapshot.json` and each site's `analysis.json`. For each site, it skips work when an assessment with the same `(location_id, as_of)` already exists. Otherwise it stores an assessment and, for moderate, high, or extreme drought or flood levels, an alert.
-4. Because of step 3, a rebuilt snapshot with a new date is picked up on the next restart. A restart with the same date adds no rows.
+3. `persist_assessments` reads `snapshot.json` and each site's `analysis.json`. For each site, it skips work when an identical assessment for the same `(location_id, as_of)` already exists. If the stored result differs, the assessment and its alerts for that date are replaced. Otherwise it stores an assessment and, for moderate, high, or extreme drought or flood levels, an alert.
+4. Because of step 3, a rebuilt snapshot with a new date or a corrected result is picked up on the next restart. A restart with unchanged data adds no rows.
 
 The database file is `data/igad.db` and is gitignored. Alembic migrations exist for deployments that prefer migrations over `create_all`; keep the migration in sync with the models when either changes.
 

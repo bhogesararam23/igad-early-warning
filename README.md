@@ -8,7 +8,7 @@ The running system is offline. It reads climate, river-discharge, and boundary f
 
 - Monitors 34 settlements across all eight IGAD member states
 - Classifies drought with SPI-1 and SPI-3 against a 1994–2023 climatology
-- Classifies flood watch from local rainfall percentiles and, where a river channel is available (13 sites), GloFAS discharge percentiles
+- Classifies flood watch from local rainfall percentiles and, where a reliable river series is available (12 of 13 river sites), GloFAS discharge percentiles
 - Writes plain-language alerts from the assessment itself
 - Shows a regional map, location time series, an alerts list, and the open-data methodology
 
@@ -35,7 +35,7 @@ npm run dev
 
 Open `http://localhost:5173`. The Vite dev server proxies `/api` to the local FastAPI process.
 
-On the first start, the API creates `data/igad.db`, seeds the 34 locations, and stores one assessment per site plus alerts for moderate, high, and extreme levels. On later starts it adds only snapshot dates that are not stored yet.
+On the first start, the API creates `data/igad.db`, seeds the 34 locations, and stores one assessment per site plus alerts for moderate, high, and extreme levels. On later starts it adds new snapshot dates and replaces stored results that a method or data correction has changed.
 
 ## Repository layout
 
@@ -62,7 +62,7 @@ frontend/            React dashboard
 | GET | `/locations/{id}` | One location |
 | GET | `/locations/{id}/analysis` | Full local analysis for one site |
 | GET | `/locations/{id}/alerts` | Alerts for one site |
-| GET | `/alerts` | Recent regional alerts (`skip`, `limit`, `hazard_type`) |
+| GET | `/alerts` | Recent regional alerts (`skip`, `limit`, `hazard_type`, `include_past`) |
 | GET | `/geo/countries` | Offline IGAD boundary GeoJSON |
 | GET | `/sources` | Data source citations and licences |
 
@@ -86,7 +86,7 @@ cd backend
 ../.venv/bin/python -m pytest
 ```
 
-The tests cover SPI, risk classes, alert text, the offline API, and restart behaviour. There are no frontend tests.
+The tests cover SPI, flood scoring, river checks, risk classes, alert text, the offline API, and restart behaviour. There are no frontend tests. GitHub Actions runs the backend tests and the frontend build on every pull request.
 
 ## Data sources
 

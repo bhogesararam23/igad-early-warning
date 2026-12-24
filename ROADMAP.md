@@ -23,12 +23,15 @@ Working now:
 - [x] Vendored daily climate and river-discharge archives (1994–2026)
 - [x] SPI-1 and SPI-3 drought classes from a 1994–2023 gamma climatology
 - [x] Local-percentile flood scoring from rainfall and GloFAS discharge
+- [x] Month-to-date SPI, so an unfinished month is not read as drought
+- [x] River checks for dry cells, drifting records, stale values, and upstream model changes
 - [x] Plain-language alert text from local templates
 - [x] FastAPI service over SQLite and the processed snapshot
 - [x] React dashboard: regional map, site list, location time series, alerts, methodology
 - [x] Alembic migration matching the current models
-- [x] Startup refresh: new snapshot dates add assessments and alerts without duplicates
-- [x] Backend tests for SPI, classes, alerts, and the offline API
+- [x] Startup refresh: new dates are added and corrected results replaced, without duplicates
+- [x] Backend tests for SPI, flood scoring, river checks, alerts, refresh, and the offline API
+- [x] CI that runs backend tests and the frontend build
 
 Known limits:
 
@@ -65,7 +68,6 @@ Known limits:
 
 ### Phase 4 — Operations
 
-- [ ] CI that runs backend tests and the frontend build
 - [ ] Structured logs and basic metrics
 - [ ] Production deployment notes with backups
 - [ ] Access control for operators
