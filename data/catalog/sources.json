@@ -44,6 +44,22 @@
       "citation": "World Food Programme, from NASA MODIS data, through the Humanitarian Data Exchange."
     },
     {
+      "id": "noaa-arc2",
+      "name": "NOAA African Rainfall Climatology, version 2 (ARC2)",
+      "url": "https://www.cpc.ncep.noaa.gov/products/international/data.shtml",
+      "license": "Public domain, United States government work",
+      "variables": ["daily precipitation, averaged within 100 km, used only to confirm flood warnings"],
+      "citation": "Novella, N. S. and Thiaw, W. M. (2013). African Rainfall Climatology Version 2 for Famine Early Warning Systems. Journal of Applied Meteorology and Climatology 52, 588-606."
+    },
+    {
+      "id": "groundsource",
+      "name": "Groundsource, flood events from news reports",
+      "url": "https://doi.org/10.5281/zenodo.24553440",
+      "license": "CC BY 4.0",
+      "variables": ["recorded floods, used only for validation"],
+      "citation": "Mayo, R. et al. (2026). Groundsource: A Dataset of Flood Events from News. Zenodo."
+    },
+    {
       "id": "dfo-floods",
       "name": "Dartmouth Flood Observatory, Global Active Archive of Large Flood Events",
       "url": "https://data.humdata.org/dataset/global-active-archive-of-large-flood-events-dfo",

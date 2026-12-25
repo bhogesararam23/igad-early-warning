@@ -1,8 +1,9 @@
 {
-  "generated_on": "2026-12-24",
+  "generated_on": "2026-12-25",
   "method": {
     "drought": "SPI-3 from complete months of CHIRPS v3 rainfall, gamma fit on the 1994-2023 climatology, WMO-style classes",
-    "flood": "Percentile rank of daily rain, 3-day rain, and river discharge in the site's own 1994-2023 record; moderate from the 95th, high from the 99th, extreme from the 99.9th percentile"
+    "flood": "Percentile rank of daily rain, 3-day rain, and river discharge in the site's own 1994-2023 record; moderate from the 95th, high from the 99th, extreme from the 99.9th percentile",
+    "flood_confirmation": "Second rain source, NOAA ARC2 within 100 km, unusual in the last 3 days; never changes a level"
   },
   "locations": [
     {
@@ -39,6 +40,9 @@
       "vegetation_status": "no_data",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "moderate"
     },
     {
@@ -75,6 +79,9 @@
       "vegetation_status": "no_data",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "moderate"
     },
     {
@@ -111,6 +118,9 @@
       "vegetation_status": "normal",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -147,6 +157,9 @@
       "vegetation_status": "above",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -183,6 +196,9 @@
       "vegetation_status": "below",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "moderate"
     },
     {
@@ -219,6 +235,9 @@
       "vegetation_status": "above",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "moderate"
     },
     {
@@ -255,6 +274,9 @@
       "vegetation_status": "normal",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -291,6 +313,9 @@
       "vegetation_status": "above",
       "flood_level": "low",
       "flood_score": 0.3063,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -327,6 +352,9 @@
       "vegetation_status": "above",
       "flood_level": "low",
       "flood_score": 0.0546,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -363,6 +391,9 @@
       "vegetation_status": "normal",
       "flood_level": "low",
       "flood_score": 0.2898,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.5,
       "overall_level": "moderate"
     },
     {
@@ -399,6 +430,9 @@
       "vegetation_status": "below",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.5,
       "overall_level": "high"
     },
     {
@@ -435,6 +469,9 @@
       "vegetation_status": "no_data",
       "flood_level": "low",
       "flood_score": 0.4911,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -471,6 +508,9 @@
       "vegetation_status": "above",
       "flood_level": "low",
       "flood_score": 0.006,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -507,6 +547,9 @@
       "vegetation_status": "no_data",
       "flood_level": "low",
       "flood_score": 0.2391,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -543,6 +586,9 @@
       "vegetation_status": "normal",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "moderate"
     },
     {
@@ -579,6 +625,9 @@
       "vegetation_status": "no_data",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.6,
       "overall_level": "moderate"
     },
     {
@@ -615,6 +664,9 @@
       "vegetation_status": "above",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "moderate"
     },
     {
@@ -651,6 +703,9 @@
       "vegetation_status": "above",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -687,6 +742,9 @@
       "vegetation_status": "above",
       "flood_level": "low",
       "flood_score": 0.307,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -723,6 +781,9 @@
       "vegetation_status": "above",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -759,6 +820,9 @@
       "vegetation_status": "above",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -795,6 +859,9 @@
       "vegetation_status": "above",
       "flood_level": "low",
       "flood_score": 0.306,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -831,6 +898,9 @@
       "vegetation_status": "normal",
       "flood_level": "low",
       "flood_score": 0.186,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -867,6 +937,9 @@
       "vegetation_status": "below",
       "flood_level": "low",
       "flood_score": 0.1112,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "high"
     },
     {
@@ -903,6 +976,9 @@
       "vegetation_status": "below",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -939,6 +1015,9 @@
       "vegetation_status": "below",
       "flood_level": "low",
       "flood_score": 0.1808,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -975,6 +1054,9 @@
       "vegetation_status": "above",
       "flood_level": "low",
       "flood_score": 0.024,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -1011,6 +1093,9 @@
       "vegetation_status": "normal",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "high"
     },
     {
@@ -1047,6 +1132,9 @@
       "vegetation_status": "below",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "moderate"
     },
     {
@@ -1083,6 +1171,9 @@
       "vegetation_status": "above",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -1119,6 +1210,9 @@
       "vegetation_status": "below",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 2.7,
       "overall_level": "moderate"
     },
     {
@@ -1155,6 +1249,9 @@
       "vegetation_status": "normal",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -1191,6 +1288,9 @@
       "vegetation_status": "above",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.0,
       "overall_level": "extreme"
     },
     {
@@ -1227,6 +1327,9 @@
       "vegetation_status": "above",
       "flood_level": "low",
       "flood_score": 0.0,
+      "flood_confirmation": null,
+      "area_rain_status": "ordinary",
+      "area_rain_3day_mm": 0.2,
       "overall_level": "moderate"
     }
   ],

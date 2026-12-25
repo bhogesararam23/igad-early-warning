@@ -171,3 +171,51 @@ def test_an_interrupted_write_keeps_the_old_file(archive):
     with pytest.raises(KeyboardInterrupt):
         monthly.write_table(table, {"2026-01": {"a": Interrupted()}}, ["a"])
     assert monthly.read_table(table) == {"2026-01": {"a": "1"}}
+
+
+def test_news_floods_need_more_than_one_report():
+    day = date(2024, 5, 1)
+    reports = [(day, day), (day + timedelta(days=5), day + timedelta(days=9)), (date(2024, 8, 1), date(2024, 8, 1))]
+    assert events.cluster_reports(reports) == [(day, day + timedelta(days=9))]
+
+
+def test_confirmed_warnings_are_compared_with_ordinary_weeks():
+    sys.path.insert(0, str(SCRIPTS))
+    validate = load("validate_levels")
+    start = date(2000, 1, 1)
+    days = {start + timedelta(days=offset): None for offset in range(366 * 6)}
+    days[date(2002, 5, 4)] = "confirmed"
+    days[date(2003, 5, 4)] = "not_confirmed"
+    floods = [{"location_id": "a", "start": "2002-05-05"}]
+    windows = validate.confirmation_windows({"a": days}, floods, range(2000, 2005))
+    assert sorted(windows, key=str) == sorted(
+        [("a", True, "confirmed"), ("a", False, "not_confirmed"), *[("a", False, None)] * 3], key=str
+    )
+
+    windows = [("a", True, "confirmed")] * 4 + [("a", True, None)] * 6 + [("a", False, "confirmed")] * 2
+    windows += [("a", False, "not_confirmed")] * 5 + [("a", False, None)] * 13
+    result = validate.validate_confirmation(windows)
+    assert result["confirmed"] == {"caught": 0.4, "ordinary": 0.1, "ratio": 4.0, "ratio_range": [4.0, 4.0]}
+    assert result["not_confirmed"]["ratio"] == 0
+
+
+def test_area_rain_refresh_keeps_known_days_and_masks_missing_cells(monkeypatch, tmp_path):
+    sys.path.insert(0, str(SCRIPTS))
+    area = load("download_area_rain")
+    monkeypatch.setattr(area, "AREA_RAIN_PATH", tmp_path / "area.csv.gz")
+    monkeypatch.setattr(area, "FIRST_DAY", date(2026, 1, 1))
+    known = {(date(2026, 1, 1) + timedelta(days=offset)).isoformat(): {"a": "1.00"} for offset in range(20)}
+    del known["2026-01-03"]
+    area.write_table(known, ["a"])
+    assert area.read_table() == known
+    wanted = area.days_to_fetch(known, ["a"], date(2026, 1, 21))
+    assert wanted[0] == date(2026, 1, 3)
+    assert wanted[1:] == [date(2026, 1, 8) + timedelta(days=offset) for offset in range(14)]
+
+    np = area.np
+    grid = np.full((40, 40), -999.0)
+    transform = type("Grid", (), {"a": 0.1, "e": -0.1, "c": 30.0, "f": 4.0})
+    site = {"longitude": 32.0, "latitude": 2.0}
+    assert area.area_mean(grid, transform, site) == ""
+    grid[20, 20], grid[0, 0] = 6.0, 500.0
+    assert area.area_mean(grid, transform, site) == "6.00"

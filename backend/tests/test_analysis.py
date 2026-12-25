@@ -181,3 +181,49 @@ def test_source_break_ignores_one_bad_day():
 def test_site_without_rainfall_stops_the_analysis(monkeypatch):
     with pytest.raises(ValueError, match="No rainfall"):
         run_site(monkeypatch, [(day, "") for day in days(date(2025, 1, 1), date(2025, 2, 1))])
+
+
+def test_fading_rain_total_halves_each_day_and_needs_known_days():
+    start = date(2020, 1, 1)
+    series = [(start + timedelta(days=offset), 0.0) for offset in range(10)]
+    series[7] = (series[7][0], 40.0)
+    totals = analyze.fading_totals(series)
+    assert totals[start + timedelta(days=9)] == 10
+    assert start + timedelta(days=6) not in totals
+    gaps = [(day, None if index in (2, 3, 4) else value) for index, (day, value) in enumerate(series)]
+    assert start + timedelta(days=9) not in analyze.fading_totals(gaps)
+
+
+def area_rain(last_days):
+    """Dry record around the site, ending with the given daily values."""
+    record = [(day, 1.0) for day, _ in dry_climate()]
+    for back, value in enumerate(reversed(last_days)):
+        record[-1 - back] = (record[-1 - back][0], value)
+    return record
+
+
+def test_second_rain_source_confirms_a_warning_but_never_changes_it(monkeypatch):
+    climate = dry_climate()
+    climate[-1] = (climate[-1][0], 80)
+
+    def latest(record):
+        rows = [{"date": day.isoformat(), "precipitation_sum": str(value)} for day, value in climate]
+        monkeypatch.setattr(analyze, "read_csv_gz", lambda path: rows if path.parent == analyze.CLIMATE_DIR else [])
+        return analyze.analyze_location({"id": "test"}, rain_table((2025, 11)), area_rain=record)["latest"]
+
+    results = {
+        "confirmed": latest(area_rain([30.0, 1.0])),
+        "not_confirmed": latest(area_rain([2.0, 2.0])),
+        "no_data": latest(area_rain([None] * 6)),
+    }
+    for expected, result in results.items():
+        assert result["flood_confirmation"] == expected
+        assert result["flood_level"] == result["overall_level"] == "extreme"
+    assert latest(None)["flood_confirmation"] == "no_data"
+    assert results["confirmed"]["area_rain_3day_mm"] == 32
+
+
+def test_confirmation_is_only_given_to_rain_warnings():
+    assert analyze.flood_confirmation(0.5, 0.0, "unusual") is None
+    assert analyze.flood_confirmation(0.96, 0.995, "ordinary") == "river"
+    assert analyze.flood_confirmation(0.995, 0.96, "ordinary") == "not_confirmed"

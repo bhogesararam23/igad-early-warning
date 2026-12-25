@@ -1,3 +1,4 @@
+import ConfirmationNote from './ConfirmationNote';
 import RiskBadge from './RiskBadge';
 
 export default function AlertCard({ alert }) {
@@ -10,6 +11,7 @@ export default function AlertCard({ alert }) {
         <div className="flex gap-2 items-center">
           <RiskBadge riskLevel={alert.risk_level} />
           <span className="text-xs uppercase tracking-wide text-stone-500">{alert.hazard_type}</span>
+          {alert.hazard_type === 'flood' && <ConfirmationNote confirmation={assessment?.flood_confirmation} />}
         </div>
         <span className="text-xs text-stone-500">{asOf ? `Data to ${asOf}` : null}</span>
       </div>

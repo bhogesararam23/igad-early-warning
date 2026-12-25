@@ -26,6 +26,7 @@ The core of the project. For each site it reads the raw files and writes `analys
 | Drought result | `drought_record` for every month, `drought_summary` for the latest |
 | Second opinion | `vegetation_summary` |
 | Flood score | `percentile_rank`, `rain_rank` |
+| Second rain source | `fading_totals`, `area_rain_status`, `flood_confirmation` |
 | River checks | `find_source_break` looks across all rivers, `river_status` judges one |
 | Levels | `drought_class`, `flood_class` |
 | Assembly | `analyze_location` for one site, `main` for all |
@@ -40,13 +41,17 @@ Brings the daily climate files (NASA POWER or ERA5, whichever the site already u
 
 Does the same for CHIRPS rainfall and vegetation. It needs `scripts/requirements.txt`.
 
+### `download_area_rain.py`
+
+Adds new days of the second rain source, averaged within 100 km of each site. It needs `scripts/requirements.txt`.
+
 ### `validate_levels.py`
 
-Compares past levels with recorded floods, declared droughts, and vegetation. It reuses the functions in `analyze_climate.py`, except that `flood_scores` recalculates the flood score for every day at once. Change it whenever the flood rule changes.
+Compares past levels with recorded floods, declared droughts, and vegetation. It reuses the functions in `analyze_climate.py`, except that `flood_scores` recalculates the flood score for every day at once. Change it whenever the flood rule changes. `validate_confirmation` measures the confirmation label.
 
 ### `download_event_records.py`
 
-Builds the event lists used by the validation. Place-name spellings are in `SPELLINGS`.
+Builds the event lists used by the validation. Place-name spellings are in `SPELLINGS`, and `cluster_reports` decides when news reports count as a flood.
 
 ### `filter_igad_geojson.py`
 
@@ -95,6 +100,7 @@ React with Vite and Tailwind CSS, in `frontend/src`.
 | `components/RiskTrendChart.jsx` | Line chart, built on Recharts |
 | `components/RiskBadge.jsx` | Level label and its colours |
 | `components/AlertCard.jsx` | One alert |
+| `components/ConfirmationNote.jsx` | Label that says whether a second source agrees with a flood warning |
 
 In development, Vite forwards `/api` to port 8000. The colours for each level are defined in both `RiskBadge.jsx` and `RegionMap.jsx`, so change them together.
 
@@ -103,7 +109,7 @@ In development, Vite forwards `/api` to port 8000. The colours for each level ar
 | File in `backend/tests` | Covers |
 | --- | --- |
 | `test_spi.py` | Drought index and level boundaries |
-| `test_analysis.py` | Complete months, vegetation, flood scoring, river checks, map countries |
+| `test_analysis.py` | Complete months, vegetation, flood scoring, confirmation, river checks, map countries |
 | `test_refresh.py` | Corrected results, hidden past alerts, explanation text |
 | `test_api.py` | Endpoints and restart without duplicates |
 | `test_alerts.py` | Alert wording |

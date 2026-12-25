@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import RegionMap from '../components/RegionMap';
+import ConfirmationNote from '../components/ConfirmationNote';
 import RiskBadge from '../components/RiskBadge';
 import Select from '../components/Select';
 import { getCountries, getOverview } from '../api/client';
@@ -89,9 +90,10 @@ export default function OverviewPage() {
                 </div>
                 <RiskBadge riskLevel={location.overall_level} />
               </div>
-              <div className="flex gap-2 mt-3">
+              <div className="flex flex-wrap items-center gap-2 mt-3">
                 <RiskBadge riskLevel={location.drought_level} label="Drought" />
                 <RiskBadge riskLevel={location.flood_level} label="Flood" />
+                <ConfirmationNote confirmation={location.flood_confirmation} />
               </div>
               <p className="text-sm text-stone-600 mt-3">
                 SPI-3 {location.spi3 ?? 'n/a'} for the three months to {location.drought_month ?? 'n/a'} · flood data to {location.as_of}

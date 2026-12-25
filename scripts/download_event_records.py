@@ -1,17 +1,20 @@
 """Build the lists of recorded floods and droughts used to check the warnings.
 
-Floods come from the Dartmouth Flood Observatory (to 2019) and GLIDE, droughts
-from GLIDE. A flood is kept only when its description names a monitored place.
+Floods come from the Dartmouth Flood Observatory (to 2019), GLIDE, and Groundsource
+(news reports), droughts from GLIDE. An official record is kept only when it names a
+monitored place, a news flood only when at least two reports lie close to one.
 Install scripts/requirements.txt first. The application never runs this script.
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
 import html
 import io
 import json
 import re
+import tempfile
 import time
 import urllib.request
 import zipfile
@@ -22,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG_PATH = ROOT / "data" / "catalog" / "locations.json"
 OUTPUT_DIR = ROOT / "data" / "validation"
 HDX_URL = "https://data.humdata.org/api/3/action/package_show?id="
+GROUNDSOURCE_URL = "https://zenodo.org/api/records/24553440/files/groundsource.parquet/content"
 USER_AGENT = "igad-early-warning/1.0 (open-data archive; offline early warning)"
 FIRST_YEAR = 1994
 ISO = {
@@ -53,6 +57,12 @@ ASSUMED_DURATION = timedelta(days=14)
 MAX_DURATION = timedelta(days=60)
 # Reports of the same site closer than this describe one flood.
 SAME_FLOOD_GAP = timedelta(days=21)
+# News reports count when they lie this close to the site and cover a small enough area.
+NEWS_RADIUS_KM = 25
+NEWS_MAX_AREA_KM2 = 10_000
+# Reports this close in time describe one flood, and one report alone is not enough.
+NEWS_GAP = timedelta(days=7)
+NEWS_MIN_REPORTS = 2
 # Repeated drought notices within this time describe one emergency.
 SAME_DROUGHT_GAP = timedelta(days=270)
 
@@ -116,6 +126,43 @@ def dartmouth_floods(by_country: dict[str, list[dict]]) -> list[tuple[str, date,
     return events
 
 
+def cluster_reports(reports: list[tuple[date, date]]) -> list[tuple[date, date]]:
+    """Floods that several news reports agree on."""
+    groups: list[list[tuple[date, date]]] = []
+    for report in sorted(reports):
+        if groups and report[0] - groups[-1][-1][0] <= NEWS_GAP:
+            groups[-1].append(report)
+        else:
+            groups.append([report])
+    return [
+        (group[0][0], min(max(end for _, end in group), group[0][0] + MAX_DURATION))
+        for group in groups
+        if len(group) >= NEWS_MIN_REPORTS
+    ]
+
+
+def news_floods(path: Path, locations: list[dict]) -> list[tuple[str, date, date, str]]:
+    import numpy as np
+    import pyarrow.parquet as parquet
+    import shapely
+
+    table = parquet.read_table(path, columns=["flood_start_date", "flood_end_date", "area_km2", "geometry"])
+    shapes = shapely.from_wkb(table["geometry"].to_numpy())
+    west, south, east, north = shapely.bounds(shapes).T
+    small = table["area_km2"].to_numpy() < NEWS_MAX_AREA_KM2
+    starts, ends = table["flood_start_date"].to_pylist(), table["flood_end_date"].to_pylist()
+    events = []
+    for location in locations:
+        x, y = location["longitude"], location["latitude"]
+        scale = np.array([111.3 * np.cos(np.radians(y)), 110.6])
+        nearby = np.flatnonzero(small & (west < x + 1) & (east > x - 1) & (south < y + 1) & (north > y - 1))
+        in_km = shapely.transform(shapes[nearby], lambda points: (points - [x, y]) * scale)
+        close = nearby[shapely.distance(in_km, shapely.Point(0, 0)) <= NEWS_RADIUS_KM]
+        reports = [(date.fromisoformat(starts[index]), date.fromisoformat(ends[index])) for index in close]
+        events += [(location["id"], start, end, "Groundsource") for start, end in cluster_reports(reports)]
+    return events
+
+
 def glide_events(country: str) -> list[dict]:
     rows = csv.DictReader(io.StringIO(hdx_file(f"{ISO[country]}-glide-events", ".csv").decode("utf-8")))
     events = []
@@ -147,6 +194,9 @@ def write_csv(name: str, header: list[str], rows: list) -> None:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--groundsource", type=Path, help="use this copy instead of downloading 440 MB")
+    args = parser.parse_args()
     by_country: dict[str, list[dict]] = {country: [] for country in ISO}
     for location in json.loads(CATALOG_PATH.read_text(encoding="utf-8"))["locations"]:
         by_country[location["country"]].append(location)
@@ -160,6 +210,14 @@ def main() -> None:
                     floods.append((site, event["start"], event["start"] + ASSUMED_DURATION, "GLIDE"))
         starts = [event["start"] for event in events if event["event"] == "DR"]
         droughts += [(country, start.strftime("%Y-%m")) for start in drought_emergencies(starts)]
+    everywhere = [location for locations in by_country.values() for location in locations]
+    if args.groundsource:
+        floods += news_floods(args.groundsource, everywhere)
+    else:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "groundsource.parquet"
+            path.write_bytes(fetch(GROUNDSOURCE_URL))
+            floods += news_floods(path, everywhere)
     write_csv("recorded_floods.csv", ["location_id", "start", "end", "source"], merge_floods(floods))
     write_csv("recorded_droughts.csv", ["country", "month"], droughts)
 
