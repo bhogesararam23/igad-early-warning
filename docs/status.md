@@ -2,7 +2,7 @@
 
 Last reviewed 25 December 2026. Update this page when you fix or find a gap.
 
-**In short:** the software works from end to end, the calculations are tested, and the levels have been compared with real events. Drought levels are a fair match. Flood levels are weak, but each rain warning now says whether a second rain source agrees, and the ones that agree are more reliable. The system is not ready for operational use, because of that weakness, because the data is refreshed by hand, and because nothing is sent to anyone.
+**In short:** the software works from end to end, the calculations are tested, and the levels have been compared with real events. Drought levels are a fair match. Flood levels are weak, but each rain warning now says whether a second rain source agrees, and the ones that agree are more reliable. A flood outlook for the next five days separates floods better than the level does, but still misses most of them. The system is not ready for operational use, because of that weakness, because the data is refreshed by hand, and because nothing is sent to anyone.
 
 | Area | State |
 | --- | --- |
@@ -11,7 +11,8 @@ Last reviewed 25 December 2026. Update this page when you fix or find a gap.
 | Flood classification | Working, weak match with recorded floods; confirmed warnings are about twice as common around floods |
 | River data | Out of use since the upstream model changed (gap 2) |
 | Data refresh | Manual |
-| Forecast | Not built |
+| Flood outlook, next five days | Working, fair match with recorded floods, misses about seven in ten |
+| Drought forecast | Not built |
 | Alert delivery | Not built |
 | Login and operator tools | Not built |
 
@@ -37,9 +38,9 @@ A maintainer runs the scripts and commits the result. Open-Meteo limits requests
 
 Yearly rain in the daily files changes by more than 1.5 times between 1994–2003 and 2018–2025 at 11 of 34 sites. Drought no longer uses these files, but the flood level and dry-day count still do. Where the source became wetter over time, recent rain ranks too high. The second rain source drifts less, but Khartoum and Kassala are still more than 1.5 times wetter in 2014–2023 than in 1994–2003, so warnings there are confirmed too easily.
 
-### 5. There is no forecast or delivery
+### 5. The outlook is short-lived and nothing is delivered
 
-The system describes the latest data day. It does not look ahead, and nobody receives an alert unless they open the dashboard.
+The flood outlook covers five days and must be refreshed by hand like the rest, so in practice it ends soon after each refresh. The dashboard then says that no current forecast exists. The outlook creates no alert, it does not cover rivers, and there is no drought forecast. Nobody receives anything unless they open the dashboard.
 
 ## Data gaps
 
@@ -95,6 +96,7 @@ The system describes the latest data day. It does not look ahead, and nobody rec
 
 ## Recently fixed
 
+- A tested flood outlook covers the next five days.
 - Flood warnings say whether a second rain source agrees.
 - The flood check uses 245 recorded floods instead of 139.
 - Drought uses CHIRPS v3, which drifts far less than the daily files and matches vegetation better. The earlier source had Gambela at extreme and missed Gulu.

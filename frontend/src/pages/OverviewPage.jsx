@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import RegionMap from '../components/RegionMap';
 import ConfirmationNote from '../components/ConfirmationNote';
+import OutlookNote from '../components/OutlookNote';
 import RiskBadge from '../components/RiskBadge';
 import Select from '../components/Select';
 import { getCountries, getOverview } from '../api/client';
-import { countLevels, daysOld } from '../lib/risk';
+import { countLevels, daysOld, outlookState } from '../lib/risk';
 
 // Daily data normally arrives within a week.
 const EXPECTED_DELAY_DAYS = 7;
@@ -42,6 +43,8 @@ export default function OverviewPage() {
   }
 
   const counts = countLevels(locations);
+  const outlooks = locations.filter((item) => ['raised', 'not_raised'].includes(outlookState(item)));
+  const raised = outlooks.filter((item) => item.flood_outlook === 'raised');
   const age = daysOld(overview.locations.map((item) => item.as_of).sort()[0]);
 
   return (
@@ -60,6 +63,12 @@ export default function OverviewPage() {
             </div>
           ))}
         </div>
+        <p className="bg-white/80 border border-sand-200 rounded-xl px-4 py-3 mb-4">
+          <strong>Flood outlook:</strong>{' '}
+          {outlooks.length
+            ? `raised at ${raised.length} of ${outlooks.length} sites for the five days to ${outlooks[0].flood_outlook_until}.`
+            : 'no current forecast. The last one has ended.'}
+        </p>
         <RegionMap
           geojson={geojson}
           locations={locations}
@@ -94,6 +103,7 @@ export default function OverviewPage() {
                 <RiskBadge riskLevel={location.drought_level} label="Drought" />
                 <RiskBadge riskLevel={location.flood_level} label="Flood" />
                 <ConfirmationNote confirmation={location.flood_confirmation} />
+                <OutlookNote latest={location} />
               </div>
               <p className="text-sm text-stone-600 mt-3">
                 SPI-3 {location.spi3 ?? 'n/a'} for the three months to {location.drought_month ?? 'n/a'} · flood data to {location.as_of}

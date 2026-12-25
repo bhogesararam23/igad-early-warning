@@ -19,6 +19,7 @@ It turns thirty years of open climate data into one risk level per site, shows t
 - **Adds a second opinion** from satellite vegetation, so a drought warning can be checked.
 - **Classifies floods** by how unusual the latest rain and river flow are in the site's own record.
 - **Checks flood warnings** against a second rain source. Confirmed warnings are about twice as common around real floods as in ordinary weeks; unconfirmed ones are not.
+- **Looks five days ahead** with a flood outlook from an open rain forecast. A raised outlook is about 2.6 times as common before real floods as on the same dates in other years, but it misses most floods.
 - **Publishes its own accuracy**, measured against 245 recorded floods, 47 drought emergencies, and 24 years of vegetation data.
 - **Rejects bad river data** and says why, instead of showing a misleading level.
 - **Writes plain-language alerts** from templates, with a suggested action.
@@ -88,7 +89,7 @@ Daily data to 20 December and drought data to the end of November 2026, analysed
 | --- | --- | --- | --- |
 | 19 | 11 | 3 (El Fasher, Malakal, Nairobi) | 1 (Gulu) |
 
-All 15 active alerts are for drought. Gulu is a useful example of the second opinion: it had 367 mm of rain in three months against a normal 546 mm, yet its vegetation is above normal, so its alert says to check local conditions first.
+No site has a raised flood outlook for 24 to 28 December. All 15 active alerts are for drought. Gulu is a useful example of the second opinion: it had 367 mm of rain in three months against a normal 546 mm, yet its vegetation is above normal, so its alert says to check local conditions first.
 
 ## Documentation
 
@@ -119,6 +120,7 @@ The code is released under the [MIT License](LICENSE). The data keeps its publis
 
 - **CHIRPS v3:** monthly rainfall, public domain
 - **NOAA ARC2:** second rain source for flood warnings, public domain
+- **NOAA GEFS:** rain forecast for the flood outlook, public domain
 - **ERA5 through Open-Meteo:** daily climate for 7 sites
 - **NASA POWER:** daily climate for 27 sites
 - **GloFAS through Open-Meteo:** river flow for 13 sites

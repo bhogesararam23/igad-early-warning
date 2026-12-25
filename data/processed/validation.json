@@ -69,6 +69,46 @@
       }
     }
   },
+  "flood_outlook": {
+    "chosen_on": {
+      "events": 123,
+      "ordinary_periods": 990,
+      "separation": 0.77,
+      "separation_range": [
+        0.72,
+        0.82
+      ],
+      "current_separation": 0.61,
+      "gain": 0.16,
+      "gain_range": [
+        0.09,
+        0.24
+      ],
+      "raised": {
+        "caught": 0.301,
+        "ordinary": 0.098
+      }
+    },
+    "checked_on": {
+      "events": 56,
+      "ordinary_periods": 331,
+      "separation": 0.74,
+      "separation_range": [
+        0.68,
+        0.81
+      ],
+      "current_separation": 0.6,
+      "gain": 0.14,
+      "gain_range": [
+        0.06,
+        0.24
+      ],
+      "raised": {
+        "caught": 0.286,
+        "ordinary": 0.112
+      }
+    }
+  },
   "drought_vegetation": {
     "events": 1227,
     "ordinary_periods": 7222,

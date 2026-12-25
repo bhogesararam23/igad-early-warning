@@ -250,3 +250,66 @@ def test_a_damaged_rain_file_does_not_stop_the_refresh(monkeypatch):
     for answer in (bytes(damaged), b"not a zip"):
         monkeypatch.setattr(area, "fetch", lambda _, answer=answer: answer)
         assert area.sample_day(date(2026, 8, 19), [{"id": "a"}]) == {"a": ""}
+
+
+def forecast_module(monkeypatch, tmp_path):
+    sys.path.insert(0, str(SCRIPTS))
+    module = load("download_rain_forecast")
+    monkeypatch.setattr(module, "CATALOG_PATH", tmp_path / "sites.json")
+    monkeypatch.setattr(module, "AREA_RAIN_PATH", tmp_path / "area.csv.gz")
+    monkeypatch.setattr(module, "FORECAST_PATH", tmp_path / "forecast.csv.gz")
+    monkeypatch.setattr(module, "FIRST_RUN", date(2026, 1, 1))
+    (tmp_path / "sites.json").write_text(json.dumps({"locations": [{"id": "a"}]}))
+    return module
+
+
+def test_forecast_refresh_keeps_fixed_runs_and_only_the_newest_other_run(monkeypatch, tmp_path):
+    forecast = forecast_module(monkeypatch, tmp_path)
+    forecast.write_table({"2026-01-13": {"a": "1.00"}}, ["a"])
+    forecast.FORECAST_PATH.rename(forecast.AREA_RAIN_PATH)
+    forecast.write_table({"2026-01-01": {"a": "1.00"}, "2026-01-08": {"a": "2.00"}}, ["a"])
+
+    asked = []
+
+    def run(day, locations, masks):
+        asked.append(day)
+        return None if day == date(2026, 1, 14) else {"a": "3.00"}  # the newest run is late
+
+    monkeypatch.setattr(forecast, "sample_run", run)
+    forecast.main()
+    assert asked == [date(2026, 1, 6), date(2026, 1, 11), date(2026, 1, 14), date(2026, 1, 13)]
+    assert list(forecast.read_table(forecast.FORECAST_PATH)) == ["2026-01-01", "2026-01-06", "2026-01-11", "2026-01-13"]
+
+
+def test_forecast_index_gives_only_six_hour_rain(monkeypatch, tmp_path):
+    forecast = forecast_module(monkeypatch, tmp_path)
+    index = "\n".join(
+        [
+            "1:0:d=2026010100:APCP:surface:0-3 hour acc fcst:ENS",
+            "2:100:d=2026010100:APCP:surface:0-6 hour acc fcst:ENS",
+            "3:250:d=2026010100:TMP:surface:6 hour fcst:ENS",
+            "4:300:d=2026010100:APCP:surface:18-24 hour acc fcst:ENS",
+        ]
+    )
+    assert forecast.rain_messages(index) == {(0, 6): (100, 250), (18, 24): (300, None)}
+    # An incomplete run must not give a rain total that is too low.
+    monkeypatch.setattr(forecast, "fetch", lambda url, headers=None: None)
+    assert forecast.sample_run(date(2026, 1, 1), [{"id": "a"}], {}) is None
+
+
+def test_outlook_check_compares_a_flood_with_the_same_run_in_other_years():
+    validate = load("validate_levels")
+    runs = [date(year, 6, 1) for year in range(2015, 2026)]
+    yesterday = timedelta(days=1)
+    outlook = {"s": {run: 0.99 if run.year == 2020 else 0.5 for run in runs}}
+    current = {"s": {run - yesterday: 0.1 for run in runs}}
+    raised = {"s": {date(2020, 6, 1)}}
+    floods = [{"location_id": "s", "start": "2020-06-04"}]
+    cases = validate.outlook_cases(outlook, current, raised, floods, range(2019, 2022))
+    assert len(cases) == 1
+    assert (cases[0]["outlook"], cases[0]["current"], cases[0]["caught"]) == (1.0, 0.5, True)
+    assert cases[0]["ordinary"] == [False] * 10
+    # A run on the day of the flood is not a forecast of it.
+    assert validate.outlook_cases(outlook, current, raised, [{"location_id": "s", "start": "2020-06-01"}], range(2019, 2022)) == []
+    result = validate.validate_outlook(cases)
+    assert (result["gain"], result["raised"]) == (0.5, {"caught": 1.0, "ordinary": 0.0})

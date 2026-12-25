@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import ConfirmationTable from '../components/ConfirmationTable';
+import OutlookTable from '../components/OutlookTable';
 import ValidationTable from '../components/ValidationTable';
 import { getSources, getValidation } from '../api/client';
 
@@ -50,6 +51,13 @@ export default function MethodologyPage() {
         within 100 km. It is marked confirmed when that source also saw unusual rain in the last three
         days. The mark never changes the level, but an unconfirmed warning deserves a local check first.
       </p>
+      <h3 className="text-xl font-semibold">Flood outlook</h3>
+      <p>
+        The outlook looks five days ahead. It adds the rain that the NOAA ensemble forecast expects within
+        50 km to a measure of how wet the ground already is. It is raised when the sum is higher than in 95%
+        of the site's past forecasts. It never changes a level and sends no alert. When its five days are
+        over, the dashboard says so.
+      </p>
       {validation && (
         <>
           <h3 className="text-xl font-semibold">How well it matches real events</h3>
@@ -79,6 +87,7 @@ export default function MethodologyPage() {
             result={validation.flood}
           />
           {validation.flood_confirmation && <ConfirmationTable result={validation.flood_confirmation} />}
+          {validation.flood_outlook && <OutlookTable result={validation.flood_outlook} />}
         </>
       )}
       <h3 className="text-xl font-semibold">Alerts</h3>

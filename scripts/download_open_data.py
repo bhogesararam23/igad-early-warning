@@ -41,7 +41,7 @@ CLIMATE_VARS = [
 ]
 ERA5 = "open-meteo-era5"
 POWER = "nasa-power"
-USER_AGENT = "igad-early-warning/1.0 (open-data archive; offline early warning)"
+USER_AGENT = "open-data-archive/1.0"
 PAUSE_SECONDS = 1.2
 POWER_FILL = -999.0
 

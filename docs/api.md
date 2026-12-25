@@ -78,7 +78,9 @@ Reads `data/processed/<id>/analysis.json` and the latest stored assessment. Retu
     "vegetation_anomaly": null, "vegetation_percent": null, "vegetation_status": "no_data",
     "consecutive_dry_days": 4, "drought_level": "moderate",
     "flood_level": "low", "flood_score": 0.0, "overall_level": "moderate",
-    "flood_confirmation": null, "area_rain_status": "ordinary", "area_rain_3day_mm": 0.0
+    "flood_confirmation": null, "area_rain_status": "ordinary", "area_rain_3day_mm": 0.0,
+    "flood_outlook": "not_raised", "flood_outlook_from": "2026-12-24", "flood_outlook_until": "2026-12-28",
+    "flood_outlook_score": 0.7087, "forecast_rain_mm": 4.0
   },
   "climatology": { "period": {}, "monthly": {}, "spi1_gamma": {}, "spi3_gamma": {}, "spi6_gamma": {}, "spi12_gamma": {}, "daily_rain_p95_mm": 0.0, "...": "..." },
   "monthly": [{ "year": 2024, "month": 1, "precipitation_mm": 0.0, "et0_mm": 0.0, "water_balance_mm": 0.0, "tmax_c": 0.0, "tmin_c": 0.0, "days": 31 }],
@@ -88,7 +90,7 @@ Reads `data/processed/<id>/analysis.json` and the latest stored assessment. Retu
 }
 ```
 
-`monthly` and `spi` are cut to the last 36 entries. `monthly` comes from the daily source and `spi` from CHIRPS, so their rain totals differ. `vegetation_status` is `below`, `normal`, `above`, or `no_data`. `flood_confirmation` is `confirmed`, `not_confirmed`, `river`, `no_data`, or null when there is no flood warning. `area_rain_status` is `unusual`, `ordinary`, or `no_data`. `daily_recent` holds up to 365 days. `assessment` is the stored SQLAlchemy row serialised by FastAPI; the schema `app/schemas/assessment.py` exists but this route does not use it as a response model.
+`monthly` and `spi` are cut to the last 36 entries. `monthly` comes from the daily source and `spi` from CHIRPS, so their rain totals differ. `vegetation_status` is `below`, `normal`, `above`, or `no_data`. `flood_confirmation` is `confirmed`, `not_confirmed`, `river`, `no_data`, or null when there is no flood warning. `area_rain_status` is `unusual`, `ordinary`, or `no_data`. `flood_outlook` is `raised`, `not_raised`, or `no_data`. The API does not check today's date, so ignore an outlook after `flood_outlook_until`. `daily_recent` holds up to 365 days. `assessment` is the stored SQLAlchemy row serialised by FastAPI; the schema `app/schemas/assessment.py` exists but this route does not use it as a response model.
 
 ## GET /alerts
 
@@ -140,11 +142,20 @@ The contents of `data/processed/validation.json`: how past levels compare with r
       "not_confirmed": { "...": "..." }
     }
   },
+  "flood_outlook": {
+    "chosen_on": { "...": "floods to 2019, same shape" },
+    "checked_on": {
+      "events": 56, "ordinary_periods": 331,
+      "separation": 0.74, "separation_range": [0.68, 0.81],
+      "current_separation": 0.6, "gain": 0.14, "gain_range": [0.06, 0.24],
+      "raised": { "caught": 0.286, "ordinary": 0.112 }
+    }
+  },
   "drought_vegetation": {}, "drought_emergencies": {}
 }
 ```
 
-`caught` is the share of events at which the level was reached and `ordinary` the share of comparable periods without an event. `separation` is the chance that an event scores above an ordinary period, with a 95% range. In `flood_confirmation`, `ratio` is `caught` divided by `ordinary`. [Methodology](methodology.md#validation) explains the comparisons.
+`caught` is the share of events at which the level was reached and `ordinary` the share of comparable periods without an event. `separation` is the chance that an event scores above an ordinary period, with a 95% range. In `flood_confirmation`, `ratio` is `caught` divided by `ordinary`. In `flood_outlook`, `current_separation` is the flood score on the same dates and `gain` the difference. [Methodology](methodology.md#validation) explains the comparisons.
 
 ## Errors
 

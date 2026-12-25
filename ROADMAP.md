@@ -25,6 +25,7 @@ Working now:
 - [x] Satellite vegetation as a second opinion on every drought level
 - [x] Levels checked against recorded floods, drought emergencies, and vegetation
 - [x] Local-percentile flood scoring from rainfall and GloFAS discharge
+- [x] Flood outlook for the next five days, tested on past forecasts
 - [x] River checks for dry cells, drifting records, stale values, and upstream model changes
 - [x] Plain-language alert text from local templates
 - [x] FastAPI service over SQLite and the processed snapshot
@@ -39,7 +40,7 @@ Working now:
 Known limits:
 
 - The snapshot is refreshed by a maintainer, not on a schedule.
-- There is no forecast, only a watch based on the latest observations.
+- The flood outlook covers five days and misses most floods. There is no drought forecast.
 - There is no notification delivery, login, or operator workflow.
 - Flood levels match recorded floods only weakly, except when a second rain source confirms them.
 - See [docs/status.md](docs/status.md) for the full list.
@@ -59,7 +60,9 @@ Known limits:
 - [x] Test drought and flood classes against recorded past events
 - [x] Test rain upstream, soil wetness, season-aware ranks, and another rain source for floods; none was good enough to replace the method
 - [x] Mark flood warnings that a second rain source confirms
-- [ ] A flood forecast, for example from open GloFAS or rainfall forecasts stored at refresh time, tested on floods after 2026
+- [x] A five-day flood outlook from open rainfall forecasts, tested on floods since 2021
+- [ ] Test the outlook again on floods after 2026, because some floods since 2021 had already been used to test other methods
+- [ ] River forecasts, once river data can be used again
 - [x] Longer drought indices (SPI-6, SPI-12)
 - [ ] Seasonal outlook where the thirty-year record supports it
 - [ ] Confidence notes that state sample size and data source
