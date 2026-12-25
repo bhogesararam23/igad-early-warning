@@ -50,6 +50,10 @@ Adds new days of the second rain source, averaged within 100 km of each site. It
 
 Adds forecast runs from the fixed dates and the newest run, averaged within 50 km of each site. Run it after `download_area_rain.py`, because the outlook also needs the rain of the day before. It reads only the needed part of each file and skips incomplete runs. It needs `scripts/requirements.txt`.
 
+### `refresh.py`
+
+Runs the download scripts in the right order, tries a failed one again, and rebuilds the results. The daily workflow uses it. `restore_latest.sh` first brings back the data of the last automatic refresh. See [Automatic refresh](data.md#automatic-refresh).
+
 ### `validate_levels.py`
 
 Compares past levels with recorded floods, declared droughts, and vegetation. It reuses the functions in `analyze_climate.py`, except that `flood_scores` recalculates the flood score for every day at once. Change it whenever the flood rule changes. `validate_confirmation` measures the confirmation label and `validate_outlook` the flood outlook.

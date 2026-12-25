@@ -2,7 +2,7 @@
 
 Last reviewed 25 December 2026. Update this page when you fix or find a gap.
 
-**In short:** the software works from end to end, the calculations are tested, and the levels have been compared with real events. Drought levels are a fair match. Flood levels are weak, but each rain warning now says whether a second rain source agrees, and the ones that agree are more reliable. A flood outlook for the next five days separates floods better than the level does, but still misses most of them. The system is not ready for operational use, because of that weakness, because the data is refreshed by hand, and because nothing is sent to anyone.
+**In short:** the software works from end to end, the calculations are tested, and the levels have been compared with real events. Drought levels are a fair match. Flood levels are weak, but each rain warning now says whether a second rain source agrees, and the ones that agree are more reliable. A flood outlook for the next five days separates floods better than the level does, but still misses most of them. The system is not ready for operational use, because of that weakness, because fresh data must be fetched by the user, and because nothing is sent to anyone.
 
 | Area | State |
 | --- | --- |
@@ -10,7 +10,7 @@ Last reviewed 25 December 2026. Update this page when you fix or find a gap.
 | Drought classification | Working, fair match with vegetation, weak match with declared emergencies |
 | Flood classification | Working, weak match with recorded floods; confirmed warnings are about twice as common around floods |
 | River data | Out of use since the upstream model changed (gap 2) |
-| Data refresh | Manual |
+| Data refresh | Daily and automatic, on a separate branch |
 | Flood outlook, next five days | Working, fair match with recorded floods, misses about seven in ten |
 | Drought forecast | Not built |
 | Alert delivery | Not built |
@@ -30,9 +30,9 @@ Drought levels do better, 0.77 against vegetation. Moderate drought is common by
 
 On 10 December 2026 the upstream river model changed and most flows dropped overnight. The system ignores values from that day on. The last usable value, from 9 December, is now more than 10 days old, so **no site uses river flow and flood levels rest on rain alone**. The upstream values were still low at the refresh on 25 December. If they recover but the bad period stays in the archive, river data stays ignored until a maintainer downloads the series again.
 
-### 3. Refreshing the data is manual
+### 3. Fresh data needs a step by the user
 
-A maintainer runs the scripts and commits the result. Open-Meteo limits requests per network address, so a refresh can stop part way. Run the script again until it reports no missing sites; it asks only for those. The daily files end on 20 December 2026 and the monthly files in November. The dashboard warns when data is more than a week old.
+New data is published every day on a separate branch ([how to get it](data.md#automatic-refresh)). A running dashboard does not load it by itself. The files on `main` end on 20 December 2026 for daily data and in November for monthly data. The dashboard warns when data is more than a week old. The refresh depends on free services: Open-Meteo limits requests per network address, so some sites can miss a day, and nobody is told about a failed run except through GitHub.
 
 ### 4. The daily rain source drifts
 
@@ -40,7 +40,7 @@ Yearly rain in the daily files changes by more than 1.5 times between 1994–200
 
 ### 5. The outlook is short-lived and nothing is delivered
 
-The flood outlook covers five days and must be refreshed by hand like the rest, so in practice it ends soon after each refresh. The dashboard then says that no current forecast exists. The outlook creates no alert, it does not cover rivers, and there is no drought forecast. Nobody receives anything unless they open the dashboard.
+The flood outlook covers five days, so it is only useful with [fresh data](data.md#automatic-refresh). Otherwise the dashboard says that no current forecast exists. The outlook creates no alert, it does not cover rivers, and there is no drought forecast. Nobody receives anything unless they open the dashboard.
 
 ## Data gaps
 
@@ -96,6 +96,7 @@ The flood outlook covers five days and must be refreshed by hand like the rest, 
 
 ## Recently fixed
 
+- New data is downloaded, tested, and published every day.
 - A tested flood outlook covers the next five days.
 - Flood warnings say whether a second rain source agrees.
 - The flood check uses 245 recorded floods instead of 139.

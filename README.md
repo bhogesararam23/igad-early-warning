@@ -10,7 +10,7 @@ It turns thirty years of open climate data into one risk level per site, shows t
 ![Regional overview with risk counts, a map of 34 sites, and the site list](docs/images/overview.webp)
 
 > [!IMPORTANT]
-> This is a working prototype, not an official warning service. Tested against past events, its drought levels are a fair match and its flood levels only a weak one ([results](docs/methodology.md#validation)). Its data stops at 20 December 2026. Always follow your national meteorological service. The open problems are listed in [Status and known gaps](docs/status.md).
+> This is a working prototype, not an official warning service. Tested against past events, its drought levels are a fair match and its flood levels only a weak one ([results](docs/methodology.md#validation)). The data on `main` stops at 20 December 2026; newer data is published [daily](docs/data.md#automatic-refresh). Always follow your national meteorological service. The open problems are listed in [Status and known gaps](docs/status.md).
 
 ## What it does
 
@@ -60,13 +60,13 @@ cd frontend
 npm run dev
 ```
 
-The first start creates a small SQLite database at `data/igad.db`. All climate data is already in the repository.
+The first start creates a small SQLite database at `data/igad.db`. All climate data is already in the repository. For the newest data and a current flood outlook, see [Automatic refresh](docs/data.md#automatic-refresh).
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[Open data services] -->|download scripts, run by a maintainer| B[(Raw archive<br/>data/raw)]
+    A[Open data services] -->|download scripts, run daily on GitHub| B[(Raw archive<br/>data/raw)]
     B -->|analysis and validation scripts| C[(Processed results<br/>data/processed)]
     C --> D[FastAPI service<br/>and SQLite]
     D --> E[React dashboard]

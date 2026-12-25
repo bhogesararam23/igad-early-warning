@@ -39,7 +39,7 @@ Working now:
 
 Known limits:
 
-- The snapshot is refreshed by a maintainer, not on a schedule.
+- New data is published daily on a separate branch, and a running dashboard does not load it by itself.
 - The flood outlook covers five days and misses most floods. There is no drought forecast.
 - There is no notification delivery, login, or operator workflow.
 - Flood levels match recorded floods only weakly, except when a second rain source confirms them.
@@ -50,7 +50,8 @@ Known limits:
 ### Phase 1 — Scheduled refresh and data quality
 
 - [x] Download scripts that update existing files, use the current date, and cover ERA5 sites
-- [ ] Scheduled archive refresh and snapshot rebuild
+- [x] Scheduled archive refresh and snapshot rebuild, on the `data-latest` branch
+- [ ] Let a running dashboard switch to new data by itself
 - [ ] Data freshness and completeness flags per site
 - [ ] Automatic checks for gaps and long-term drift in rainfall records
 - [ ] Refresh status in the API and dashboard

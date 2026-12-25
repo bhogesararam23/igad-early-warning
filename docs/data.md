@@ -82,7 +82,33 @@ The snapshot `generated_on` is the day the script ran (2026-12-25 for the curren
 
 Current snapshot counts: 19 low, 11 moderate, 3 high, 1 extreme.
 
+## Automatic refresh
+
+The workflow `.github/workflows/refresh.yml` runs every day at 13:43 UTC. It downloads new data, rebuilds the results, runs the tests, and publishes `data/raw` and `data/processed` on the branch `data-latest`. `main` keeps the snapshot described in these pages.
+
+To use the newest data, run this in your clone and restart the API:
+
+```bash
+git fetch origin data-latest
+git checkout FETCH_HEAD -- data/raw data/processed
+```
+
+To go back to the data of your branch, run `git restore --staged --worktree data`.
+
+How it behaves:
+
+- **One commit only.** `data-latest` is replaced every day, because keeping every version would add almost 2 GB a year. Do not build work on that branch.
+- **Each run continues from the last one**, unless the archive or the site list on `main` has changed since. Then it starts from `main`.
+- **A failed source does not stop the others.** It keeps its old data, the rest is published, and the run is marked as failed so that someone looks at it. Sites can then end on different dates.
+- **Nothing is published** when the results cannot be rebuilt or a test fails.
+- CHIRPS and vegetation are updated on Mondays. Start the workflow by hand with *Also update the monthly sources* to do it sooner.
+- `validation.json` is not recalculated. A maintainer does that when a method or the event records change.
+
+GitHub pauses scheduled workflows in a public repository after 60 days without activity. They can be switched on again under *Actions*.
+
 ## Rebuild steps
+
+To do everything at once, run `scripts/refresh.py --all` with the requirements below. The single steps are:
 
 ```bash
 .venv/bin/pip install -r scripts/requirements.txt    # once
