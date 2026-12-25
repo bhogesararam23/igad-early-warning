@@ -34,7 +34,13 @@ Source: CHIRPS v3.0 from the Climate Hazards Center, which combines satellite es
 
 File: `data/raw/area_rain_daily.csv.gz`, one row per day from January 1994 and one column per site, in mm.
 
-Source: NOAA ARC2, a daily 0.1° satellite and gauge estimate for Africa. Each value is the mean of all cells within 100 km of the site. A day runs from 06:00 to 06:00 UTC. Empty rows are days that NOAA did not publish or whose file is damaged. New days appear about a day later. It only confirms flood warnings and never sets a level.
+Source: NOAA ARC2, a daily 0.1° satellite and gauge estimate for Africa. Each value is the mean of all cells within 100 km of the site. A day runs from 06:00 to 06:00 UTC. Empty rows are days that NOAA did not publish or whose file is damaged. New days appear about a day later. It confirms flood warnings and adds wet ground to the flood outlook. It never sets a level.
+
+## Rain forecast
+
+File: `data/raw/rain_forecast.csv.gz`, one row per forecast run and one column per site: rain expected in the next five days, in mm.
+
+Source: NOAA GEFS version 12, 0.25°, 00:00 UTC run, mean of five members and of all cells within 50 km. Runs from days 1, 6, 11, 16, 21, and 26 of each month since 2001 are kept as the record. The newest run is added for the outlook, and is replaced at the next refresh unless it falls on one of those days. There are no runs from January to 23 September 2020, between the two NOAA archives.
 
 ## Vegetation
 
@@ -84,11 +90,12 @@ Current snapshot counts: 19 low, 11 moderate, 3 high, 1 extreme.
 .venv/bin/python scripts/download_open_data.py       # daily climate and rivers
 .venv/bin/python scripts/download_monthly_data.py    # CHIRPS rainfall and vegetation
 .venv/bin/python scripts/download_area_rain.py       # second rain source
+.venv/bin/python scripts/download_rain_forecast.py   # flood outlook, after the line above
 .venv/bin/python scripts/analyze_climate.py          # local only
 .venv/bin/python scripts/validate_levels.py          # local only
 ```
 
-The download scripts add new dates to the existing files and replace recent provisional values: the last 120 days, the last three months of CHIRPS, or the last 14 days of ARC2. If one provider fails, the daily script keeps that site's old file, continues, lists what is missing, and exits with an error. Run it again before publishing, or sites will end on different dates.
+The download scripts add new dates to the existing files and replace recent provisional values: the last 120 days, the last three months of CHIRPS, or the last 14 days of ARC2. A normal forecast refresh takes a minute or two; building that table from nothing takes several hours. If one provider fails, the daily script keeps that site's old file, continues, lists what is missing, and exits with an error. Run it again before publishing, or sites will end on different dates.
 
 Open-Meteo has a daily request limit per network address. On a shared address it can already be used up; try again the next day.
 

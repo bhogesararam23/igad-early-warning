@@ -38,6 +38,14 @@ CONFIRM_DAYS_AFTER = 2
 CONFIRM_CLEAR_DAYS = 30
 # The confirmation rule was developed on earlier floods only.
 CONFIRM_CHECK_YEAR = 2020
+# The outlook was chosen on floods up to this year and checked once on floods from the other one.
+OUTLOOK_CHOSEN_UNTIL = 2019
+OUTLOOK_CHECK_FROM = 2021
+# A flood is matched to the last run in this many days before it, and to the same run in nearby years.
+OUTLOOK_LEAD_DAYS = 6
+OUTLOOK_YEARS_AROUND = 5
+OUTLOOK_MIN_YEARS = 4
+OUTLOOK_CLEAR_DAYS = 30
 STRESSED_VEGETATION = -1.0
 RESAMPLES = 1000
 
@@ -202,6 +210,81 @@ def validate_confirmation(windows: list[tuple[str, bool, str | None]]) -> dict:
     return result
 
 
+def outlook_cases(
+    outlook: dict[str, dict], current: dict[str, dict], raised: dict[str, set], floods: list[dict], years: range
+) -> list[dict]:
+    """For each flood: how the last run before it compares with the same run in nearby years."""
+    starts = defaultdict(list)
+    for flood in floods:
+        starts[flood["location_id"]].append(date.fromisoformat(flood["start"]))
+    cases = []
+    for site, site_starts in starts.items():
+        scores, today = outlook.get(site, {}), current.get(site, {})
+        known = {day for day in scores if day - timedelta(days=1) in today and day.day in analyze.OUTLOOK_RUN_DAYS}
+        for start in site_starts:
+            before = [start - timedelta(days=back) for back in range(1, OUTLOOK_LEAD_DAYS + 1)]
+            run = next((day for day in before if day in known), None)
+            if start.year not in years or run is None:
+                continue
+            others = [
+                date(start.year + offset, run.month, run.day)
+                for offset in range(-OUTLOOK_YEARS_AROUND, OUTLOOK_YEARS_AROUND + 1)
+                if offset
+            ]
+            others = [
+                day
+                for day in others
+                if day in known and all(abs((day - first).days) > OUTLOOK_CLEAR_DAYS for first in site_starts)
+            ]
+            if len(others) < OUTLOOK_MIN_YEARS:
+                continue
+            yesterday = timedelta(days=1)
+            cases.append(
+                {
+                    "site": site,
+                    "outlook": separation(np.array([scores[run]]), np.array([scores[day] for day in others])),
+                    "current": separation(
+                        np.array([today[run - yesterday]]), np.array([today[day - yesterday] for day in others])
+                    ),
+                    "caught": run in raised[site],
+                    "ordinary": [day in raised[site] for day in others],
+                }
+            )
+    return cases
+
+
+def validate_outlook(cases: list[dict]) -> dict:
+    """Outlook against the flood score known on the same day. Ranges redraw whole sites."""
+    sites = sorted({case["site"] for case in cases})
+    groups = [np.array([(c["outlook"], c["current"]) for c in cases if c["site"] == site]) for site in sites]
+    random = np.random.default_rng(0)
+    draws = np.array(
+        [
+            np.concatenate([groups[pick] for pick in random.integers(0, len(sites), len(sites))]).mean(axis=0)
+            for _ in range(RESAMPLES)
+        ]
+    )
+
+    def spread(values: np.ndarray) -> list[float]:
+        return [round(float(value), 2) for value in np.percentile(values, [2.5, 97.5])]
+
+    outlook, current = np.concatenate(groups).mean(axis=0)
+    ordinary = [value for case in cases for value in case["ordinary"]]
+    return {
+        "events": len(cases),
+        "ordinary_periods": len(ordinary),
+        "separation": round(float(outlook), 2),
+        "separation_range": spread(draws[:, 0]),
+        "current_separation": round(float(current), 2),
+        "gain": round(float(outlook - current), 2),
+        "gain_range": spread(draws[:, 0] - draws[:, 1]),
+        "raised": {
+            "caught": round(float(np.mean([case["caught"] for case in cases])), 3),
+            "ordinary": round(float(np.mean(ordinary)), 3),
+        },
+    }
+
+
 def validate_vegetation(spi: dict[str, dict], ndvi: dict[str, dict]) -> dict:
     """Does the drought index agree with how green the district was that month?"""
     event, ordinary = [], []
@@ -260,15 +343,33 @@ def main() -> None:
     area_rain = analyze.read_daily_table(analyze.AREA_RAIN_PATH)
     days = {item["id"]: confirmation_days(rain_scores(item), area_rain[item["id"]]) for item in locations}
     first, last = analyze.CLIMATOLOGY_START.year, max(max(values) for values in days.values()).year
+    scores = {item["id"]: flood_scores(item, source_break) for item in locations}
+    outlook, raised = {}, {}
+    for site, runs in analyze.read_daily_table(analyze.FORECAST_PATH).items():
+        amounts = analyze.outlook_amounts(runs, analyze.fading_totals(area_rain[site]))
+        outlook[site] = analyze.outlook_scores(amounts)
+        raised[site] = {
+            day
+            for day, score in outlook[site].items()
+            if score >= analyze.OUTLOOK_RAISED and amounts[day] >= analyze.MIN_FLOOD_RAIN_MM
+        }
     result = {
         "generated_on": date.today().isoformat(),
-        "flood": validate_floods({item["id"]: flood_scores(item, source_break) for item in locations}, floods),
+        "flood": validate_floods(scores, floods),
         "flood_confirmation": {
             "developed_on": validate_confirmation(
                 confirmation_windows(days, floods, range(first, CONFIRM_CHECK_YEAR))
             ),
             "checked_on": validate_confirmation(
                 confirmation_windows(days, floods, range(CONFIRM_CHECK_YEAR, last + 1))
+            ),
+        },
+        "flood_outlook": {
+            "chosen_on": validate_outlook(
+                outlook_cases(outlook, scores, raised, floods, range(first, OUTLOOK_CHOSEN_UNTIL + 1))
+            ),
+            "checked_on": validate_outlook(
+                outlook_cases(outlook, scores, raised, floods, range(OUTLOOK_CHECK_FROM, last + 1))
             ),
         },
         "drought_vegetation": validate_vegetation(spi, analyze.read_monthly_table(analyze.VEGETATION_PATH)),

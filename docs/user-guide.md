@@ -14,7 +14,7 @@ This guide covers the dashboard at `http://localhost:5173`. To start it, follow 
 
 "Normal" always means normal for that site. For drought it also means normal for that time of year. The overall level is the worse of drought and flood.
 
-Drought levels match past events fairly well and flood levels only weakly. See [Validation](methodology.md#validation). A level says how unusual conditions are. It does not predict damage, and it is not a forecast.
+Drought levels match past events fairly well and flood levels only weakly. See [Validation](methodology.md#validation). A level says how unusual conditions are. It does not predict damage, and it is not a forecast. The [flood outlook](#flood-outlook) is.
 
 ## Overview
 
@@ -22,8 +22,9 @@ Drought levels match past events fairly well and flood levels only weakly. See [
 
 - **Notice:** appears when the data is more than a week old.
 - **Counts** at the top cover the sites shown.
+- **Flood outlook:** how many of the sites shown have a raised outlook, and until when.
 - **Map:** each dot is a site, coloured by its overall level. Hover for the name and click to open the site, or move through the dots with Tab and press Enter. Brown countries are IGAD members and grey ones are neighbours.
-- **Site list:** shows both hazard levels, the [label of a flood warning](#flood-warning-labels), SPI-3 and its last month, and the date of the flood data.
+- **Site list:** shows both hazard levels, the [label of a flood warning](#flood-warning-labels), a mark if the flood outlook is raised, SPI-3 and its last month, and the date of the flood data.
 
 The menu at the top right limits the map, list, and counts to one country.
 
@@ -35,6 +36,7 @@ The menu at the top right limits the map, list, and counts to one country.
 
 | Item | Meaning |
 | --- | --- |
+| Flood outlook | Whether the coming five days look unusually wet, and the rain expected. |
 | 3-month rain | Rain over the last three complete months, and the normal amount for those months. |
 | SPI-3 / 6 / 12 | Rain over the last 3, 6, and 12 months compared with normal. 0 is normal, negative is drier. SPI-3 sets the drought level. A low SPI-12 means the shortage has lasted a long time. |
 | Vegetation | How green the district is, as a share of normal for that month. If drought is high and vegetation is normal, check local conditions. |
@@ -55,6 +57,17 @@ The charts show the last 12 months of rain, the last 12 months of river flow whe
 | Not checked | The second source lacks some of the last three days. |
 
 The label never changes the level. No label means there is no flood warning.
+
+### Flood outlook
+
+| Text | What it means |
+| --- | --- |
+| Raised | Forecast rain and wet ground together are higher than in 95% of past forecasts for the site. This is about 2.6 times as common before floods as at other times. Prepare, and follow the national forecast. |
+| Not raised | Nothing unusual is expected. About seven in ten recorded floods still came without a raised outlook, so this is not an all-clear. |
+| Ended | The five days are over. The data needs a refresh. |
+| No recent forecast | The forecast or the measured rain before it is missing. |
+
+The outlook covers rain only, not rivers. It never changes a level and creates no alert.
 
 ### When river data is not used
 

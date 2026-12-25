@@ -52,6 +52,14 @@
       "citation": "Novella, N. S. and Thiaw, W. M. (2013). African Rainfall Climatology Version 2 for Famine Early Warning Systems. Journal of Applied Meteorology and Climatology 52, 588-606."
     },
     {
+      "id": "noaa-gefs",
+      "name": "NOAA Global Ensemble Forecast System, version 12 (GEFS)",
+      "url": "https://registry.opendata.aws/noaa-gefs-reforecast/",
+      "license": "Public domain, United States government work",
+      "variables": ["five-day rain forecast, averaged within 50 km, used only for the flood outlook"],
+      "citation": "Guan, H. et al. (2022). GEFSv12 Reforecast Dataset for Supporting Subseasonal and Hydrometeorological Applications. Monthly Weather Review 150, 647-665."
+    },
+    {
       "id": "groundsource",
       "name": "Groundsource, flood events from news reports",
       "url": "https://doi.org/10.5281/zenodo.24553440",

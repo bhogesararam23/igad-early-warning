@@ -26,7 +26,7 @@ CATALOG_PATH = ROOT / "data" / "catalog" / "locations.json"
 OUTPUT_DIR = ROOT / "data" / "validation"
 HDX_URL = "https://data.humdata.org/api/3/action/package_show?id="
 GROUNDSOURCE_URL = "https://zenodo.org/api/records/24553440/files/groundsource.parquet/content"
-USER_AGENT = "igad-early-warning/1.0 (open-data archive; offline early warning)"
+USER_AGENT = "open-data-archive/1.0"
 FIRST_YEAR = 1994
 ISO = {
     "Djibouti": "dji",

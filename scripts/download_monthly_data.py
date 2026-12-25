@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import http.client
 import json
 import sys
 import time
@@ -30,7 +31,7 @@ CHIRPS_URL = "https://data.chc.ucsb.edu/products/CHIRPS/v3.0/monthly/africa/tifs
 HDX_URL = "https://data.humdata.org/api/3/action/package_show?id={iso}-ndvi-subnational"
 # Average of 5 x 5 cells, about 28 km wide, so one odd cell cannot decide a level.
 CELL_RADIUS = 2
-USER_AGENT = "igad-early-warning/1.0 (open-data archive; offline early warning)"
+USER_AGENT = "open-data-archive/1.0"
 PAUSE_SECONDS = 0.5
 
 
@@ -38,11 +39,11 @@ def log(message: str) -> None:
     print(message, flush=True)
 
 
-def fetch(url: str, retries: int = 6) -> bytes | None:
+def fetch(url: str, headers: dict[str, str] | None = None, retries: int = 6) -> bytes | None:
     """File content, or None when the provider does not have the file."""
     last_error: Exception | None = None
     for attempt in range(retries):
-        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
         try:
             with urllib.request.urlopen(request, timeout=120) as response:
                 content = response.read()
@@ -52,7 +53,7 @@ def fetch(url: str, retries: int = 6) -> bytes | None:
             if exc.code == 404:
                 return None
             last_error = exc
-        except OSError as exc:
+        except (OSError, http.client.HTTPException) as exc:
             last_error = exc
         time.sleep(4 * (attempt + 1))
     raise RuntimeError(f"Failed to fetch {url}: {last_error}")

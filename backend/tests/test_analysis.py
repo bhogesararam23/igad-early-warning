@@ -230,3 +230,51 @@ def test_confirmation_is_only_given_to_rain_warnings():
     assert analyze.flood_confirmation(0.5, 0.0, "unusual") is None
     assert analyze.flood_confirmation(0.96, 0.995, "ordinary") == "river"
     assert analyze.flood_confirmation(0.995, 0.96, "ordinary") == "not_confirmed"
+
+
+def forecast_runs(newest):
+    runs = [date(year, month, day) for year in range(2001, 2024) for month in range(1, 13) for day in (1, 11, 21)]
+    return [(run, 5.0) for run in runs] + [(date(2025, 12, 31), newest)]
+
+
+def outlook_totals(value):
+    return {run - timedelta(days=1): value for run, _ in forecast_runs(0)}
+
+
+def test_flood_outlook_needs_unusual_rain_and_ends_after_five_days():
+    totals = outlook_totals(1.0)
+    day = date(2025, 12, 31)
+    as_of = date(2025, 12, 29)
+    raised = analyze.flood_outlook(forecast_runs(40.0), totals, as_of)
+    assert raised == {
+        "flood_outlook": "raised",
+        "flood_outlook_from": "2025-12-31",
+        "flood_outlook_until": "2026-01-04",
+        "flood_outlook_score": 1.0,
+        "forecast_rain_mm": 40.0,
+    }
+    assert analyze.flood_outlook(forecast_runs(5.0), totals, as_of)["flood_outlook"] == "not_raised"
+    # Rare for the site, but too little rain for a flood.
+    assert analyze.flood_outlook(forecast_runs(7.0), totals, as_of)["flood_outlook"] == "not_raised"
+    # Ground that is already wet counts as well.
+    wet = {**totals, day - timedelta(days=1): 30.0}
+    assert analyze.flood_outlook(forecast_runs(5.0), wet, as_of)["flood_outlook"] == "raised"
+
+    missing = {key: value for key, value in totals.items() if key != day - timedelta(days=1)}
+    for result in (
+        analyze.flood_outlook([], totals, as_of),
+        analyze.flood_outlook(forecast_runs(40.0), missing, as_of),
+        analyze.flood_outlook(forecast_runs(None), totals, as_of),
+        analyze.flood_outlook(forecast_runs(40.0), totals, date(2026, 1, 4)),
+    ):
+        assert result["flood_outlook"] == "no_data"
+        assert result["flood_outlook_until"] is None
+
+
+def test_flood_outlook_ranks_against_fixed_past_runs_only():
+    newest = date(2026, 1, 3)
+    amounts = {day: 1.0 for day, _ in forecast_runs(0)[:-1]}
+    amounts |= {date(2023, 1, 2): 99.0, date(2024, 1, 1): 99.0, newest: 2.0}
+    assert analyze.outlook_scores(amounts)[newest] == 1.0
+    # A half-built table must not raise an outlook.
+    assert analyze.outlook_scores(dict(list(amounts.items())[-200:])) == {}

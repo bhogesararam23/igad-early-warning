@@ -27,6 +27,7 @@ The core of the project. For each site it reads the raw files and writes `analys
 | Second opinion | `vegetation_summary` |
 | Flood score | `percentile_rank`, `rain_rank` |
 | Second rain source | `fading_totals`, `area_rain_status`, `flood_confirmation` |
+| Flood outlook | `outlook_amounts`, `outlook_scores`, `flood_outlook` |
 | River checks | `find_source_break` looks across all rivers, `river_status` judges one |
 | Levels | `drought_class`, `flood_class` |
 | Assembly | `analyze_location` for one site, `main` for all |
@@ -45,9 +46,13 @@ Does the same for CHIRPS rainfall and vegetation. It needs `scripts/requirements
 
 Adds new days of the second rain source, averaged within 100 km of each site. It needs `scripts/requirements.txt`.
 
+### `download_rain_forecast.py`
+
+Adds forecast runs from the fixed dates and the newest run, averaged within 50 km of each site. Run it after `download_area_rain.py`, because the outlook also needs the rain of the day before. It reads only the needed part of each file and skips incomplete runs. It needs `scripts/requirements.txt`.
+
 ### `validate_levels.py`
 
-Compares past levels with recorded floods, declared droughts, and vegetation. It reuses the functions in `analyze_climate.py`, except that `flood_scores` recalculates the flood score for every day at once. Change it whenever the flood rule changes. `validate_confirmation` measures the confirmation label.
+Compares past levels with recorded floods, declared droughts, and vegetation. It reuses the functions in `analyze_climate.py`, except that `flood_scores` recalculates the flood score for every day at once. Change it whenever the flood rule changes. `validate_confirmation` measures the confirmation label and `validate_outlook` the flood outlook.
 
 ### `download_event_records.py`
 

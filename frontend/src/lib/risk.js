@@ -29,3 +29,9 @@ export function daysOld(date, today = new Date()) {
   const midnight = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
   return Math.round((midnight - Date.parse(`${date}T00:00:00Z`)) / 86400000);
 }
+
+/** raised or not_raised while the five days last, then ended; none without a forecast. */
+export function outlookState(latest, today = new Date()) {
+  if (!latest.flood_outlook_until) return 'none';
+  return daysOld(latest.flood_outlook_until, today) > 0 ? 'ended' : latest.flood_outlook;
+}

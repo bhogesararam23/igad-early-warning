@@ -3,7 +3,8 @@
   "method": {
     "drought": "SPI-3 from complete months of CHIRPS v3 rainfall, gamma fit on the 1994-2023 climatology, WMO-style classes",
     "flood": "Percentile rank of daily rain, 3-day rain, and river discharge in the site's own 1994-2023 record; moderate from the 95th, high from the 99th, extreme from the 99.9th percentile",
-    "flood_confirmation": "Second rain source, NOAA ARC2 within 100 km, unusual in the last 3 days; never changes a level"
+    "flood_confirmation": "Second rain source, NOAA ARC2 within 100 km, unusual in the last 3 days; never changes a level",
+    "flood_outlook": "NOAA GEFS five-day rain within 50 km plus ARC2 wetness, raised from the 95th percentile of past runs; never changes a level"
   },
   "locations": [
     {
@@ -43,6 +44,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.7087,
+      "forecast_rain_mm": 4.0,
       "overall_level": "moderate"
     },
     {
@@ -82,6 +88,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.4931,
+      "forecast_rain_mm": 1.4,
       "overall_level": "moderate"
     },
     {
@@ -121,6 +132,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.0069,
+      "forecast_rain_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -160,6 +176,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.0281,
+      "forecast_rain_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -199,6 +220,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.1631,
+      "forecast_rain_mm": 0.3,
       "overall_level": "moderate"
     },
     {
@@ -238,6 +264,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.06,
+      "forecast_rain_mm": 0.0,
       "overall_level": "moderate"
     },
     {
@@ -277,6 +308,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.0756,
+      "forecast_rain_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -316,6 +352,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.1281,
+      "forecast_rain_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -355,6 +396,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.0706,
+      "forecast_rain_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -394,6 +440,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.0825,
+      "forecast_rain_mm": 0.0,
       "overall_level": "moderate"
     },
     {
@@ -433,6 +484,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 3.2,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.5787,
+      "forecast_rain_mm": 10.9,
       "overall_level": "high"
     },
     {
@@ -472,6 +528,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.8456,
+      "forecast_rain_mm": 13.0,
       "overall_level": "low"
     },
     {
@@ -511,6 +572,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.15,
+      "forecast_rain_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -550,6 +616,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.2675,
+      "forecast_rain_mm": 0.1,
       "overall_level": "low"
     },
     {
@@ -589,6 +660,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.6325,
+      "forecast_rain_mm": 2.3,
       "overall_level": "moderate"
     },
     {
@@ -628,6 +704,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 19.4,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.1663,
+      "forecast_rain_mm": 2.5,
       "overall_level": "moderate"
     },
     {
@@ -667,6 +748,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.275,
+      "forecast_rain_mm": 1.2,
       "overall_level": "moderate"
     },
     {
@@ -706,6 +792,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.0981,
+      "forecast_rain_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -745,6 +836,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.0581,
+      "forecast_rain_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -784,6 +880,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.0688,
+      "forecast_rain_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -823,6 +924,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.1412,
+      "forecast_rain_mm": 0.1,
       "overall_level": "low"
     },
     {
@@ -862,6 +968,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.3419,
+      "forecast_rain_mm": 2.6,
       "overall_level": "low"
     },
     {
@@ -901,6 +1012,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.1831,
+      "forecast_rain_mm": 0.8,
       "overall_level": "low"
     },
     {
@@ -940,6 +1056,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.1,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.2194,
+      "forecast_rain_mm": 0.0,
       "overall_level": "high"
     },
     {
@@ -979,6 +1100,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.0906,
+      "forecast_rain_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -1018,6 +1144,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.4,
+      "forecast_rain_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -1057,6 +1188,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.2481,
+      "forecast_rain_mm": 0.0,
       "overall_level": "low"
     },
     {
@@ -1096,6 +1232,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.4238,
+      "forecast_rain_mm": 0.0,
       "overall_level": "high"
     },
     {
@@ -1135,6 +1276,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.3613,
+      "forecast_rain_mm": 0.0,
       "overall_level": "moderate"
     },
     {
@@ -1174,6 +1320,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.9263,
+      "forecast_rain_mm": 5.5,
       "overall_level": "low"
     },
     {
@@ -1213,6 +1364,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 14.5,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.5794,
+      "forecast_rain_mm": 20.4,
       "overall_level": "moderate"
     },
     {
@@ -1252,6 +1408,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.115,
+      "forecast_rain_mm": 0.1,
       "overall_level": "low"
     },
     {
@@ -1291,6 +1452,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 0.0,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.1263,
+      "forecast_rain_mm": 1.0,
       "overall_level": "extreme"
     },
     {
@@ -1330,6 +1496,11 @@
       "flood_confirmation": null,
       "area_rain_status": "ordinary",
       "area_rain_3day_mm": 3.1,
+      "flood_outlook": "not_raised",
+      "flood_outlook_from": "2026-12-24",
+      "flood_outlook_until": "2026-12-28",
+      "flood_outlook_score": 0.2231,
+      "forecast_rain_mm": 4.2,
       "overall_level": "moderate"
     }
   ],

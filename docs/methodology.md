@@ -89,6 +89,17 @@ How it works:
 
 The level stays as it is even when unconfirmed, because some floods do follow such warnings (16% of those since 2020). [Validation](#confirmed-and-unconfirmed-warnings) shows what the label is worth.
 
+### Flood outlook
+
+The flood level describes the latest data day. The outlook looks at the next five days. It never changes a level and creates no alert.
+
+1. The forecast is NOAA GEFS version 12: the 00:00 UTC run, averaged over five of its members and all 0.25° cells within 50 km of the site.
+2. Rain expected over five days is added to the ARC2 running total of the day before the run, so ground that is already wet counts too.
+3. The sum is ranked against the site's own past runs from 2001 to 2023, issued on six fixed dates a month.
+4. The outlook is `raised` from the 95th percentile, if the sum is at least 10 mm. Otherwise it is `not_raised`.
+
+It is `no_data` when the forecast or the ARC2 total is missing, when the site has fewer than 700 past runs, or when its five days ended before the latest daily data. The dashboard also marks it as ended once its last day has passed. [Validation](#flood-outlook-against-recorded-floods) shows what it is worth.
+
 ### How often each level occurs
 
 Applying the rules to 1994–2023 gives these averages:
@@ -143,6 +154,30 @@ A confirmed warning is about twice as common around a flood as in an ordinary we
 
 The second source was chosen on floods before 2020. The floods since then had already been used for one other test (see below), but the confirmation rule was tried once and not adjusted to them. The ranges redraw whole sites, because floods at one place are not independent. River warnings are too few to judge separately.
 
+### Flood outlook against recorded floods
+
+Each flood is matched to the last fixed-date run in the six days before its reported start. That run is compared with the same run in the five years before and after, leaving out years with a flood within 30 days of that date. The flood score of the day before the run is judged in the same way.
+
+| Measure | Floods to 2019 (123), used to choose | Floods since 2021 (56), used once to check |
+| --- | --- | --- |
+| Separation of the outlook | 0.77 (0.72–0.82) | 0.74 (0.68–0.81) |
+| Separation of the flood score, same dates | 0.61 | 0.60 |
+| Gain | 0.16 (0.09–0.24) | 0.14 (0.06–0.24) |
+| Raised before a flood | 30% | 29% |
+| Raised on the same dates in other years | 10% | 11% |
+
+The rule for accepting the outlook was written down before any forecast was scored: on floods since 2021, its separation had to be clearly above 0.50 and clearly better than the current flood score. It passed both. Eight versions were compared on the earlier floods (rain within 25, 50, or 100 km, or the wettest cell, each with and without wet ground). Only the best one was checked on the later floods.
+
+What this means:
+
+- **A raised outlook is about 2.6 times as common before a flood** as on the same dates in other years.
+- **It misses most floods.** About seven in ten were not preceded by a raised outlook.
+- **Most raised outlooks are not followed by a recorded flood**, because floods are rare.
+
+Limits: 56 floods is a small number, and some of them had been used before to test other flood methods, though never a forecast. Floods with fewer than four comparable years are left out. Past runs to 2019 were made again later by NOAA with the same model, while newer ones are the daily forecasts. A raised outlook is about equally common in both (4–6% of runs). Runs to 2023 set the ranking, which overlaps the later floods; with the ranking cut at 2019 the shares stay the same. The 10 mm minimum and the 95th percentile were set by convention, not tuned.
+
+Days 6 to 10 were also tested. The separation was 0.69, but the gain over wet ground alone was not certain (0.00 to 0.18), so they are not shown.
+
 ### Changes that were tested and rejected
 
 | Idea | Result |
@@ -153,7 +188,7 @@ The second source was chosen on floods before 2020. The floods since then had al
 | Rain over the upstream basin instead of a circle | No gain at these sites |
 | Daily CHIRPS v2 | 0.63 against 0.60 on the earlier list, too small a gain |
 
-These trials were run once by hand with a slightly different grouping of events, so their figures are not exactly comparable with the tables above. The floods since 2020 have now been used for testing. A future flood method needs newer floods for a fair test.
+These trials were run once by hand with a slightly different grouping of events, so their figures are not exactly comparable with the tables above. The floods since 2020 have now been used for testing. The forecast had not been tested on them before, but any further flood method needs newer floods for a fair test.
 
 The level thresholds were not tuned on these events. Tuning and testing on the same events would make the result look better than it is.
 
@@ -169,4 +204,4 @@ The stored assessment `explanation` in `backend/app/services/assessment.py` is s
 
 ## Limits
 
-This is a monitoring and watch system built from open reanalysis and a global hydrological model. It is not a substitute for national meteorological services, river gauges, or official warnings. GloFAS cells can miss small rivers, and ERA5 rainfall is a 25 km product. NASA POWER and ERA5 are mixed across sites for flood rain, so those comparisons carry a source difference. No forecast exists, and the thresholds have been tested but not tuned.
+This is a monitoring and watch system built from open reanalysis and a global hydrological model. It is not a substitute for national meteorological services, river gauges, or official warnings. GloFAS cells can miss small rivers, and ERA5 rainfall is a 25 km product. NASA POWER and ERA5 are mixed across sites for flood rain, so those comparisons carry a source difference. The outlook covers only the next five days and only rain, not rivers. The level thresholds have been tested but not tuned.

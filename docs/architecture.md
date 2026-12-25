@@ -22,8 +22,8 @@ flowchart TB
     NET[Open data services] --> DL
 ```
 
-1. **Vendored archive.** Daily precipitation, temperature, and reference evapotranspiration live in `data/raw/climate`. River discharge lives in `data/raw/discharge`. Monthly rainfall, vegetation, and the second rain source are three tables in `data/raw`. Recorded events live in `data/validation`. Country outlines live in `data/geo`. The site list and citations live in `data/catalog`.
-2. **Analysis.** `scripts/analyze_climate.py` builds SPI series, a vegetation check, a second rain check, local percentiles, per-site `analysis.json`, and `data/processed/snapshot.json`. `scripts/validate_levels.py` checks past levels against recorded events. Both run offline.
+1. **Vendored archive.** Daily precipitation, temperature, and reference evapotranspiration live in `data/raw/climate`. River discharge lives in `data/raw/discharge`. Monthly rainfall, vegetation, the second rain source, and the rain forecast are four tables in `data/raw`. Recorded events live in `data/validation`. Country outlines live in `data/geo`. The site list and citations live in `data/catalog`.
+2. **Analysis.** `scripts/analyze_climate.py` builds SPI series, a vegetation check, a second rain check, the flood outlook, local percentiles, per-site `analysis.json`, and `data/processed/snapshot.json`. `scripts/validate_levels.py` checks past levels against recorded events. Both run offline.
 3. **API.** FastAPI reads the processed files, stores locations, assessments, and alerts in SQLite, and serves JSON. Startup does not call any external host.
 4. **Dashboard.** React reads the API through a same-origin `/api` proxy and draws the map from the local GeoJSON.
 

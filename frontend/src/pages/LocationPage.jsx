@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import AlertCard from '../components/AlertCard';
 import ConfirmationNote from '../components/ConfirmationNote';
+import OutlookNote from '../components/OutlookNote';
 import RiskBadge from '../components/RiskBadge';
 import RiskTrendChart from '../components/RiskTrendChart';
 import { getAlerts, getLocationAnalysis } from '../api/client';
+import { outlookState } from '../lib/risk';
 
 const RIVER_NOTES = {
   no_series: 'No river series',
@@ -71,6 +73,7 @@ export default function LocationPage() {
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-5">
           <Stat label="Drought" value={<RiskBadge riskLevel={latest.drought_level} />} />
           <Stat label="Flood" value={<><RiskBadge riskLevel={latest.flood_level} /><ConfirmationNote confirmation={latest.flood_confirmation} /></>} />
+          <Stat label={latest.flood_outlook_from ? `Flood outlook, ${latest.flood_outlook_from} to ${latest.flood_outlook_until}` : 'Flood outlook'} value={<Outlook latest={latest} />} />
           <Stat label="3-month rain" value={latest.rain_3month_mm != null ? `${latest.rain_3month_mm} mm (normal ${latest.rain_3month_normal_mm})` : 'n/a'} />
           <Stat label="SPI-3 / 6 / 12" value={[latest.spi3, latest.spi6, latest.spi12].map((value) => value?.toFixed(1) ?? 'n/a').join(' / ')} />
           <Stat label="Vegetation" value={latest.vegetation_percent != null ? `${latest.vegetation_percent}%, ${VEGETATION_NOTES[latest.vegetation_status]}` : 'No data for this district'} />
@@ -80,7 +83,7 @@ export default function LocationPage() {
           <Stat label="Second rain source, 3 days" value={AREA_RAIN_NOTES[latest.area_rain_status] ? `${latest.area_rain_3day_mm ?? 'n/a'} mm within 100 km, ${AREA_RAIN_NOTES[latest.area_rain_status]}` : 'No recent data'} />
           <Stat label="River flow" value={latest.river_discharge_m3s != null ? `${latest.river_discharge_m3s} m³/s (${latest.river_discharge_date})` : RIVER_NOTES[latest.river_status] ?? RIVER_NOTES.no_series} />
         </div>
-        <p className="text-sm text-stone-600 mt-4">Drought covers the three months to {latest.drought_month ?? 'n/a'}; flood values are for {latest.as_of}. Vegetation and the second rain source are second opinions and do not change a level. All values come from the vendored open archive.</p>
+        <p className="text-sm text-stone-600 mt-4">Drought covers the three months to {latest.drought_month ?? 'n/a'}; flood values are for {latest.as_of}. Vegetation and the second rain source are second opinions, and the flood outlook is a forecast. None of them changes a level. All values come from the vendored open archive.</p>
       </div>
       <RiskTrendChart
         title="Rainfall, last 12 months (mm)"
@@ -111,6 +114,14 @@ export default function LocationPage() {
       </section>
     </div>
   );
+}
+
+function Outlook({ latest }) {
+  const state = outlookState(latest);
+  if (state === 'none') return 'No recent forecast';
+  if (state === 'ended') return 'Ended, a new forecast is needed';
+  const rain = `${latest.forecast_rain_mm} mm expected`;
+  return state === 'raised' ? <><OutlookNote latest={latest} /> {rain}</> : `Not raised, ${rain}`;
 }
 
 function Stat({ label, value }) {
