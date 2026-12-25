@@ -77,9 +77,6 @@ def area_mean(grid: np.ndarray, transform, location: dict) -> str:
 
 
 def sample_day(day: date, locations: list[dict]) -> dict[str, str]:
-    from rasterio.io import MemoryFile
-    from rasterio.windows import from_bounds
-
     content = fetch(ARC2_URL.format(day=day))
     if content is None:
         return {location["id"]: "" for location in locations}
@@ -89,6 +86,9 @@ def sample_day(day: date, locations: list[dict]) -> dict[str, str]:
     except zipfile.BadZipFile:
         log(f"ARC2 {day} is damaged at the source")
         return {location["id"]: "" for location in locations}
+    from rasterio.io import MemoryFile
+    from rasterio.windows import from_bounds
+
     result = {}
     with MemoryFile(image) as memory, memory.open() as raster:
         for location in locations:
