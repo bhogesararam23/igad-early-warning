@@ -13,6 +13,7 @@ from app.services import assessment as service
 from app.services.assessment import explain
 
 SITE = "er-asmara"  # low for both hazards in the current snapshot
+AS_OF = load_analysis(SITE)["latest"]["as_of"]
 
 
 async def forget_site():
@@ -66,7 +67,7 @@ def test_corrected_result_for_the_same_date_replaces_the_stored_one(archive):
 
 
 def test_past_alerts_are_hidden_after_a_newer_snapshot(archive):
-    archive.update(as_of="2026-12-01", drought_level="extreme", overall_level="extreme", spi3=-2.0)
+    archive.update(as_of="2000-01-01", drought_level="extreme", overall_level="extreme", spi3=-2.0)
     assert [alert["risk_level"] for alert in site_alerts()] == ["extreme"]
 
     archive.clear()
@@ -78,7 +79,7 @@ def test_past_alerts_are_hidden_after_a_newer_snapshot(archive):
 
 
 def test_result_is_withdrawn_when_the_archive_ends_earlier(archive):
-    archive.update(as_of="2026-12-20", drought_level="extreme", overall_level="extreme", spi3=-2.0)
+    archive.update(as_of="2999-01-01", drought_level="extreme", overall_level="extreme", spi3=-2.0)
     assert site_level() == "extreme"
 
     archive.clear()
@@ -104,7 +105,7 @@ def test_corrected_vegetation_or_rain_values_replace_the_stored_ones(archive):
 
 
 def test_overview_reads_only_the_newest_assessments(archive):
-    archive.update(as_of="2026-12-01")
+    archive.update(as_of="2000-01-01")
     site_level()
     archive.clear()
     site_level()
@@ -120,7 +121,7 @@ def test_overview_reads_only_the_newest_assessments(archive):
 
     event.listen(Assessment, "load", count)
     try:
-        assert asyncio.run(newest()) == "2026-12-15"
+        assert asyncio.run(newest()) == AS_OF
     finally:
         event.remove(Assessment, "load", count)
     assert len(loaded) == 34
