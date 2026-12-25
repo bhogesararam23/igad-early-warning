@@ -107,7 +107,9 @@ def fetch_fields(url: str) -> list[bytes]:
     content = fetch(url, {"Range": f"bytes={first}-{last}"})
     if content is None:
         return []
-    return [content[start - first : None if end is None else end - first] for start, end in places.values()]
+    fields = [content[start - first : None if end is None else end - first] for start, end in places.values()]
+    # A server that ignores the range sends other bytes. Leaving them out makes the run incomplete.
+    return [field for field in fields if field.startswith(b"GRIB")]
 
 
 def near_cells(shape: tuple[int, int], transform, location: dict) -> np.ndarray:
@@ -172,8 +174,8 @@ def main() -> None:
     table = {day: row for day, row in table.items() if day == newest or is_fixed_run(date.fromisoformat(day))}
     write_table(table, site_ids)
     log(f"Newest forecast: {newest}")
-    if date.fromisoformat(newest) < end - timedelta(days=NEWEST_TRIES - 1):
-        raise RuntimeError("no recent forecast run is available")
+    if date.fromisoformat(newest) < date.today() - timedelta(days=NEWEST_TRIES):
+        raise RuntimeError("the newest forecast is too old; check that download_area_rain.py is up to date")
 
 
 if __name__ == "__main__":

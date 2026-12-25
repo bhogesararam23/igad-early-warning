@@ -67,7 +67,9 @@ export default function OverviewPage() {
           <strong>Flood outlook:</strong>{' '}
           {outlooks.length
             ? `raised at ${raised.length} of ${outlooks.length} sites for the five days to ${outlooks[0].flood_outlook_until}.`
-            : 'no current forecast. The last one has ended.'}
+            : locations.some((item) => outlookState(item) === 'ended')
+              ? 'no current forecast. The last one has ended.'
+              : 'no recent forecast.'}
         </p>
         <RegionMap
           geojson={geojson}

@@ -232,9 +232,9 @@ def test_confirmation_is_only_given_to_rain_warnings():
     assert analyze.flood_confirmation(0.995, 0.96, "ordinary") == "not_confirmed"
 
 
-def forecast_runs(newest, day=date(2025, 12, 31), usual=5.0):
-    runs = [date(year, month, 1) for year in range(2001, 2024) for month in range(1, 13)]
-    return [(run, usual) for run in runs] + [(day, newest)]
+def forecast_runs(newest):
+    runs = [date(year, month, day) for year in range(2001, 2024) for month in range(1, 13) for day in (1, 11, 21)]
+    return [(run, 5.0) for run in runs] + [(date(2025, 12, 31), newest)]
 
 
 def outlook_totals(value):
@@ -272,6 +272,9 @@ def test_flood_outlook_needs_unusual_rain_and_ends_after_five_days():
 
 
 def test_flood_outlook_ranks_against_fixed_past_runs_only():
-    amounts = {date(2023, 1, 1): 1.0, date(2023, 1, 2): 99.0, date(2024, 1, 1): 99.0, date(2026, 1, 3): 2.0}
-    assert analyze.outlook_scores(amounts)[date(2026, 1, 3)] == 1.0
-    assert analyze.outlook_scores({date(2026, 1, 3): 2.0}) == {}
+    newest = date(2026, 1, 3)
+    amounts = {day: 1.0 for day, _ in forecast_runs(0)[:-1]}
+    amounts |= {date(2023, 1, 2): 99.0, date(2024, 1, 1): 99.0, newest: 2.0}
+    assert analyze.outlook_scores(amounts)[newest] == 1.0
+    # A half-built table must not raise an outlook.
+    assert analyze.outlook_scores(dict(list(amounts.items())[-200:])) == {}

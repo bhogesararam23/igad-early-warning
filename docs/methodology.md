@@ -98,7 +98,7 @@ The flood level describes the latest data day. The outlook looks at the next fiv
 3. The sum is ranked against the site's own past runs from 2001 to 2023, issued on six fixed dates a month.
 4. The outlook is `raised` from the 95th percentile, if the sum is at least 10 mm. Otherwise it is `not_raised`.
 
-It is `no_data` when the forecast or the ARC2 total is missing, or when its five days ended before the latest daily data. The dashboard also marks it as ended once its last day has passed. [Validation](#flood-outlook-against-recorded-floods) shows what it is worth.
+It is `no_data` when the forecast or the ARC2 total is missing, when the site has fewer than 700 past runs, or when its five days ended before the latest daily data. The dashboard also marks it as ended once its last day has passed. [Validation](#flood-outlook-against-recorded-floods) shows what it is worth.
 
 ### How often each level occurs
 
@@ -174,7 +174,7 @@ What this means:
 - **It misses most floods.** About seven in ten were not preceded by a raised outlook.
 - **Most raised outlooks are not followed by a recorded flood**, because floods are rare.
 
-Limits: 56 floods is a small number, and some of them had been used before to test other flood methods, though never a forecast. Floods with fewer than four comparable years are left out. Past runs to 2019 were made again later by NOAA with the same model, while newer ones are the daily forecasts. A raised outlook is about equally common in both (4–6% of runs). The 10 mm minimum and the 95th percentile were set by convention, not tuned.
+Limits: 56 floods is a small number, and some of them had been used before to test other flood methods, though never a forecast. Floods with fewer than four comparable years are left out. Past runs to 2019 were made again later by NOAA with the same model, while newer ones are the daily forecasts. A raised outlook is about equally common in both (4–6% of runs). Runs to 2023 set the ranking, which overlaps the later floods; with the ranking cut at 2019 the shares stay the same. The 10 mm minimum and the 95th percentile were set by convention, not tuned.
 
 Days 6 to 10 were also tested. The separation was 0.69, but the gain over wet ground alone was not certain (0.00 to 0.18), so they are not shown.
 

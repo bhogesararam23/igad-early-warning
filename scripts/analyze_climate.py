@@ -58,6 +58,8 @@ OUTLOOK_DAYS = 5
 OUTLOOK_RAISED = 0.95
 # Runs on these days of the month are the site's record. Other runs are only used for the outlook.
 OUTLOOK_RUN_DAYS = (1, 6, 11, 16, 21, 26)
+# About ten years of runs. With fewer, a rank says little and could raise a false outlook.
+OUTLOOK_MIN_RUNS = 700
 
 # SPI lengths in months. SPI-3 sets the drought level, the others give context.
 SPI_MONTHS = (1, 3, 6, 12)
@@ -384,7 +386,9 @@ def outlook_amounts(forecast: list[tuple[date, float | None]], totals: dict[date
 def outlook_scores(amounts: dict[date, float]) -> dict[date, float]:
     """Share of the site's past runs with a lower amount."""
     history = [value for day, value in amounts.items() if day <= CLIMATOLOGY_END and day.day in OUTLOOK_RUN_DAYS]
-    return {day: percentile_rank(value, history) for day, value in amounts.items()} if history else {}
+    if len(history) < OUTLOOK_MIN_RUNS:
+        return {}
+    return {day: percentile_rank(value, history) for day, value in amounts.items()}
 
 
 def flood_outlook(forecast: list[tuple[date, float | None]], totals: dict[date, float], as_of: date) -> dict:

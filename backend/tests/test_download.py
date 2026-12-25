@@ -265,6 +265,12 @@ def forecast_module(monkeypatch, tmp_path):
 
 def test_forecast_refresh_keeps_fixed_runs_and_only_the_newest_other_run(monkeypatch, tmp_path):
     forecast = forecast_module(monkeypatch, tmp_path)
+    class Today(date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 1, 15)
+
+    monkeypatch.setattr(forecast, "date", Today)
     forecast.write_table({"2026-01-13": {"a": "1.00"}}, ["a"])
     forecast.FORECAST_PATH.rename(forecast.AREA_RAIN_PATH)
     forecast.write_table({"2026-01-01": {"a": "1.00"}, "2026-01-08": {"a": "2.00"}}, ["a"])
@@ -280,6 +286,11 @@ def test_forecast_refresh_keeps_fixed_runs_and_only_the_newest_other_run(monkeyp
     assert asked == [date(2026, 1, 6), date(2026, 1, 11), date(2026, 1, 14), date(2026, 1, 13)]
     assert list(forecast.read_table(forecast.FORECAST_PATH)) == ["2026-01-01", "2026-01-06", "2026-01-11", "2026-01-13"]
 
+    # When the measured rain stops, an old forecast is not reported as a success.
+    monkeypatch.setattr(Today, "today", classmethod(lambda cls: cls(2026, 1, 25)))
+    with pytest.raises(RuntimeError, match="too old"):
+        forecast.main()
+
 
 def test_forecast_index_gives_only_six_hour_rain(monkeypatch, tmp_path):
     forecast = forecast_module(monkeypatch, tmp_path)
@@ -292,6 +303,9 @@ def test_forecast_index_gives_only_six_hour_rain(monkeypatch, tmp_path):
         ]
     )
     assert forecast.rain_messages(index) == {(0, 6): (100, 250), (18, 24): (300, None)}
+    # A server that ignores the byte range sends the start of the file instead.
+    monkeypatch.setattr(forecast, "fetch", lambda url, headers=None: index.encode() if url.endswith(".idx") else b"A" * 900)
+    assert forecast.fetch_fields("file") == []
     # An incomplete run must not give a rain total that is too low.
     monkeypatch.setattr(forecast, "fetch", lambda url, headers=None: None)
     assert forecast.sample_run(date(2026, 1, 1), [{"id": "a"}], {}) is None
