@@ -219,3 +219,19 @@ def test_area_rain_refresh_keeps_known_days_and_masks_missing_cells(monkeypatch,
     assert area.area_mean(grid, transform, site) == ""
     grid[20, 20], grid[0, 0] = 6.0, 500.0
     assert area.area_mean(grid, transform, site) == "6.00"
+
+
+def test_a_repeat_run_only_asks_for_missing_sites(monkeypatch, archive):
+    asked = []
+
+    def provider(location, start, end):
+        asked.append(location["id"])
+        if location["id"] == "kept" and asked.count("kept") == 1:
+            raise RuntimeError("limit reached")
+        return rain_rows(end, end, 2.0)
+
+    monkeypatch.setattr(daily, "fetch_era5", provider)
+    monkeypatch.setattr(daily, "fetch_power", provider)
+    assert daily.update(date(2026, 2, 1)) == ["kept"]
+    assert daily.update(date(2026, 2, 1)) == []
+    assert asked == ["new", "kept", "kept"]

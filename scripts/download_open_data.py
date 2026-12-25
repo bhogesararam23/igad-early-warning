@@ -258,7 +258,11 @@ def update(end: date) -> list[str]:
     entries = {item["id"]: previous.get(item["id"], {"climate": None, "discharge": None}) for item in locations}
     for location in locations:
         # A site keeps its source, because mixing sources inside one record would look like a change in climate.
-        source = (entries[location["id"]].get("climate") or {}).get("source", POWER)
+        climate = entries[location["id"]].get("climate") or {}
+        source = climate.get("source", POWER)
+        # Already updated for this end date, so a repeat run only asks for what is missing.
+        if climate.get("end", "") >= end.isoformat() and (CLIMATE_DIR / f"{location['id']}.csv.gz").exists():
+            continue
         try:
             entries[location["id"]]["climate"] = update_climate(location, source, end)
         except (RuntimeError, KeyError) as exc:
