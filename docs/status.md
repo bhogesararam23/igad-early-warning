@@ -9,7 +9,7 @@ Last reviewed 25 December 2026. Update this page when you fix or find a gap.
 | Offline API and dashboard | Working |
 | Drought classification | Working, fair match with vegetation, weak match with declared emergencies |
 | Flood classification | Working, weak match with recorded floods; confirmed warnings are about twice as common around floods |
-| River data | Working for 12 of 13 river sites, at risk (gap 2) |
+| River data | Out of use since the upstream model changed (gap 2) |
 | Data refresh | Manual |
 | Forecast | Not built |
 | Alert delivery | Not built |
@@ -25,13 +25,13 @@ Replacing the rain source and adding soil wetness, seasons, or upstream rain wer
 
 Drought levels do better, 0.77 against vegetation. Moderate drought is common by design, though: sites were at moderate or worse in about 33% of months in 1994–2023, so roughly eleven drought alerts across 34 sites is an ordinary month. All figures and their limits are in the [methodology](methodology.md#validation).
 
-### 2. River data may stop being usable
+### 2. River data is out of use
 
-On 10 December 2026 the upstream river model changed and most flows dropped overnight. The system ignores values from that day on, so the last usable river value is from 9 December. If the break remains at the next refresh, that value will be more than 10 days old and flood risk will rest on rain alone. If the upstream values recover but the bad period stays in the archive, river data stays ignored until a maintainer downloads the series again.
+On 10 December 2026 the upstream river model changed and most flows dropped overnight. The system ignores values from that day on. The last usable value, from 9 December, is now more than 10 days old, so **no site uses river flow and flood levels rest on rain alone**. The upstream values were still low at the refresh on 25 December. If they recover but the bad period stays in the archive, river data stays ignored until a maintainer downloads the series again.
 
 ### 3. Refreshing the data is manual
 
-A maintainer runs the scripts and commits the result. The scripts extend the archive, but Open-Meteo limits requests per network address each day, which stopped the last daily refresh. The daily files therefore still end on 15 December 2026, while the monthly files are complete to November. The dashboard warns when data is more than a week old.
+A maintainer runs the scripts and commits the result. Open-Meteo limits requests per network address, so a refresh can stop part way. Run the script again until it reports no missing sites; it asks only for those. The daily files end on 20 December 2026 and the monthly files in November. The dashboard warns when data is more than a week old.
 
 ### 4. The daily rain source drifts
 

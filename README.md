@@ -10,7 +10,7 @@ It turns thirty years of open climate data into one risk level per site, shows t
 ![Regional overview with risk counts, a map of 34 sites, and the site list](docs/images/overview.webp)
 
 > [!IMPORTANT]
-> This is a working prototype, not an official warning service. Tested against past events, its drought levels are a fair match and its flood levels only a weak one ([results](docs/methodology.md#validation)). Its data stops at 15 December 2026. Always follow your national meteorological service. The open problems are listed in [Status and known gaps](docs/status.md).
+> This is a working prototype, not an official warning service. Tested against past events, its drought levels are a fair match and its flood levels only a weak one ([results](docs/methodology.md#validation)). Its data stops at 20 December 2026. Always follow your national meteorological service. The open problems are listed in [Status and known gaps](docs/status.md).
 
 ## What it does
 
@@ -82,7 +82,7 @@ The site's level is the worse of the two. [Methodology](docs/methodology.md) exp
 
 ## Current snapshot
 
-Daily data to 15 December and drought data to the end of November 2026, analysed on 25 December 2026:
+Daily data to 20 December and drought data to the end of November 2026, analysed on 25 December 2026:
 
 | Low | Moderate | High | Extreme |
 | --- | --- | --- | --- |

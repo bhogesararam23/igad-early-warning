@@ -7,7 +7,7 @@ After the archive is in the repository, the API and dashboard read local files o
 ## Catalogs
 
 - `data/catalog/locations.json` — 34 sites with id, name, country, region, latitude, longitude, and livelihood. `vegetation_area` names the district used for vegetation. Thirteen sites also have `river_name` plus `river_latitude` and `river_longitude` snapped onto a nearby GloFAS channel. Sites without those fields have no river series. The coordinates are GloFAS cell centres. On 2026-12-24 the points for Gode, Semera, Gambela, Mandera, and Kismayo were moved by up to two cells onto the real channel; the earlier points carried almost no water.
-- `data/catalog/sources.json` — runtime policy, climatology period (1994-01-01 to 2023-12-31), observation period (1994-01-01 to 2026-12-15), and source citations with licences.
+- `data/catalog/sources.json` — runtime policy, climatology period (1994-01-01 to 2023-12-31), observation period (1994-01-01 to 2026-12-20), and source citations with licences.
 
 ## Climate
 
@@ -20,7 +20,7 @@ Sources:
 - The first seven archived sites (Djibouti, Eritrea, and part of Ethiopia) came from the Open-Meteo Historical Weather API (ERA5 family). These files have values for all six columns.
 - The other 27 sites came from NASA POWER daily agroclimatology after the Open-Meteo archive rate limit was reached. These files have empty `precipitation_hours` and empty `et0_fao_evapotranspiration`.
 
-Both products are open. The period starts in 1994, and all files run to 2026-12-15, so the 1994–2023 climatology has thirty years before the recent window.
+Both products are open. The period starts in 1994, and all files run to 2026-12-20, so the 1994–2023 climatology has thirty years before the recent window.
 
 These daily files drive the flood level and the dry-day count. Drought uses the monthly table below.
 
@@ -54,7 +54,7 @@ Files: `data/raw/discharge/<location-id>.csv.gz` (13 files).
 
 Columns: `date`, `river_discharge` (m³/s).
 
-Source: Open-Meteo Flood API, GloFAS v4. Discharge is stored only for sites where a nearby channel returns a meaningful series. Settlement coordinates are not always on the model river, so the catalog stores a river coordinate chosen near the channel. Series start in 1997 and end 2026-12-15. Values from 2026-12-10 on come from a different upstream model run and are ignored by the analysis (see [methodology.md](methodology.md)).
+Source: Open-Meteo Flood API, GloFAS v4. Discharge is stored only for sites where a nearby channel returns a meaningful series. Settlement coordinates are not always on the model river, so the catalog stores a river coordinate chosen near the channel. Series start in 1997 and end 2026-12-20. Values from 2026-12-10 on come from a different upstream model run and are ignored by the analysis (see [methodology.md](methodology.md)).
 
 ## Boundaries
 
@@ -72,7 +72,7 @@ Source: Open-Meteo Flood API, GloFAS v4. Discharge is stored only for sites wher
 - `data/processed/validation.json` — written by `scripts/validate_levels.py`
 - `data/processed/snapshot.json` — `generated_on`, `method`, `river_source_break`, and one card per site (catalog fields plus `latest`)
 
-The snapshot `generated_on` is the day the script ran (2026-12-25 for the current archive). Site `as_of` is the last climate day available (2026-12-15).
+The snapshot `generated_on` is the day the script ran (2026-12-25 for the current archive). Site `as_of` is the last climate day available (2026-12-20).
 
 Current snapshot counts: 19 low, 11 moderate, 3 high, 1 extreme.
 

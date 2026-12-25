@@ -1,7 +1,7 @@
 {
   "runtime_policy": "The application reads only files stored in this repository. Download scripts may contact public open-data services when a maintainer chooses to refresh the archive.",
   "climatology_period": {"start": "1994-01-01", "end": "2023-12-31"},
-  "observation_period": {"start": "1994-01-01", "end": "2026-12-15"},
+  "observation_period": {"start": "1994-01-01", "end": "2026-12-20"},
   "sources": [
     {
       "id": "open-meteo-era5",

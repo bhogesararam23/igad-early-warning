@@ -17,7 +17,7 @@ Service name and docs link.
 ## GET /health
 
 ```json
-{ "status": "ok", "offline": true, "locations": 34, "as_of": "2026-12-15" }
+{ "status": "ok", "offline": true, "locations": 34, "as_of": "2026-12-20" }
 ```
 
 `as_of` is the date of the first site in the snapshot.
@@ -37,7 +37,7 @@ Returns the snapshot date, the method text, risk counts over all sites, and one 
       "id": "dj-djibouti", "name": "Djibouti", "country": "Djibouti",
       "region": "Djibouti Region", "latitude": 11.5721, "longitude": 43.1456,
       "livelihood": "urban-coastal", "river_name": null,
-      "as_of": "2026-12-15", "drought_month": "2026-11", "spi3": -0.744,
+      "as_of": "2026-12-20", "drought_month": "2026-11", "spi3": -0.744,
       "drought_level": "moderate", "flood_level": "low", "overall_level": "moderate",
       "explanation": "Drought is classified from SPI-3 (-0.744) for the three months to 2026-11. ..."
     }
@@ -69,7 +69,7 @@ Reads `data/processed/<id>/analysis.json` and the latest stored assessment. Retu
 {
   "location": { "...": "location fields" },
   "latest": {
-    "as_of": "2026-12-15", "precipitation_mm": 0.0, "rain_3day_mm": 0.2,
+    "as_of": "2026-12-20", "precipitation_mm": 0.0, "rain_3day_mm": 0.2,
     "rain_30day_mm": 16.1, "rain_90day_mm": 76.1, "tmax_c": 29.0,
     "tmin_c": 22.9, "et0_mm": 4.63, "river_discharge_m3s": null,
     "river_discharge_date": null, "river_status": "no_series",
@@ -83,7 +83,7 @@ Reads `data/processed/<id>/analysis.json` and the latest stored assessment. Retu
   "climatology": { "period": {}, "monthly": {}, "spi1_gamma": {}, "spi3_gamma": {}, "spi6_gamma": {}, "spi12_gamma": {}, "daily_rain_p95_mm": 0.0, "...": "..." },
   "monthly": [{ "year": 2024, "month": 1, "precipitation_mm": 0.0, "et0_mm": 0.0, "water_balance_mm": 0.0, "tmax_c": 0.0, "tmin_c": 0.0, "days": 31 }],
   "spi": [{ "year": 2024, "month": 1, "precipitation_mm": 0.0, "spi1": -0.2, "spi3": 0.1, "spi6": 0.0, "spi12": 0.2, "drought_level": "low" }],
-  "daily_recent": [{ "date": "2026-12-15", "precipitation_mm": 0.0, "rain_3day_mm": 0.2, "tmax_c": 29.0, "tmin_c": 22.9, "et0_mm": 4.63, "river_discharge_m3s": null }],
+  "daily_recent": [{ "date": "2026-12-20", "precipitation_mm": 0.0, "rain_3day_mm": 0.2, "tmax_c": 29.0, "tmin_c": 22.9, "et0_mm": 4.63, "river_discharge_m3s": null }],
   "assessment": { "id": 1, "location_id": "dj-djibouti", "...": "stored assessment" }
 }
 ```

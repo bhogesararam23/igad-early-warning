@@ -1,6 +1,6 @@
 # User guide
 
-This guide covers the dashboard at `http://localhost:5173`. To start it, follow the [quick start](../README.md#quick-start). Screenshots show the snapshot of 15 December 2026.
+This guide covers the dashboard at `http://localhost:5173`. To start it, follow the [quick start](../README.md#quick-start). Screenshots show the snapshot of 20 December 2026.
 
 ## Risk levels
 
