@@ -1,7 +1,7 @@
 const NOTES = {
   confirmed: ['Confirmed', 'A second rain source also shows unusual rain'],
   not_confirmed: ['Not confirmed', 'A second rain source does not show unusual rain'],
-  river: ['River flow', 'This warning comes from river flow, not from local rain'],
+  river: ['River flow', 'River flow sets this level, so rain data cannot confirm it'],
   no_data: ['Not checked', 'The second rain source has no recent data'],
 };
 

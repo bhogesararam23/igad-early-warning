@@ -51,8 +51,8 @@ The charts show the last 12 months of rain, the last 12 months of river flow whe
 | --- | --- |
 | Confirmed | A second rain source agrees. Such warnings are about twice as common around floods as in ordinary weeks. Take it seriously. |
 | Not confirmed | The second source saw nothing unusual. Such warnings were as common in ordinary weeks as around floods. Check local conditions first. |
-| River flow | The warning comes from the river model, so local rain cannot confirm it. |
-| Not checked | The second source has no recent data. |
+| River flow | River flow sets the level, so rain data cannot confirm it. |
+| Not checked | The second source lacks some of the last three days. |
 
 The label never changes the level. No label means there is no flood warning.
 

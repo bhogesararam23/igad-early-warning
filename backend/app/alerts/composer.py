@@ -24,7 +24,7 @@ VEGETATION_CLAUSES = {
 CONFIRMATION_CLAUSES = {
     "confirmed": "A second rain source also shows unusual rain in the area, which supports this warning.",
     "not_confirmed": "A second rain source does not show unusual rain in the area, so check local conditions before acting.",
-    "river": "This warning comes from river flow, not from local rain.",
+    "river": "River flow sets this level, so rain data cannot confirm it.",
 }
 
 

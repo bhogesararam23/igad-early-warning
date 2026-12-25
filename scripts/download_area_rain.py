@@ -85,10 +85,10 @@ def sample_day(day: date, locations: list[dict]) -> dict[str, str]:
         return {location["id"]: "" for location in locations}
     try:
         archive = zipfile.ZipFile(io.BytesIO(content))
+        image = archive.read(next(name for name in archive.namelist() if name.endswith(".tif")))
     except zipfile.BadZipFile:
         log(f"ARC2 {day} is damaged at the source")
         return {location["id"]: "" for location in locations}
-    image = archive.read(next(name for name in archive.namelist() if name.endswith(".tif")))
     result = {}
     with MemoryFile(image) as memory, memory.open() as raster:
         for location in locations:

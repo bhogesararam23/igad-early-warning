@@ -26,7 +26,7 @@
   "flood_confirmation": {
     "developed_on": {
       "events": 158,
-      "ordinary_periods": 3432,
+      "ordinary_periods": 3431,
       "confirmed": {
         "caught": 0.443,
         "ordinary": 0.211,
@@ -38,11 +38,11 @@
       },
       "not_confirmed": {
         "caught": 0.165,
-        "ordinary": 0.144,
-        "ratio": 1.14,
+        "ordinary": 0.143,
+        "ratio": 1.15,
         "ratio_range": [
-          0.79,
-          1.52
+          0.8,
+          1.54
         ]
       }
     },
@@ -60,11 +60,11 @@
       },
       "not_confirmed": {
         "caught": 0.161,
-        "ordinary": 0.163,
-        "ratio": 0.99,
+        "ordinary": 0.158,
+        "ratio": 1.02,
         "ratio_range": [
           0.57,
-          1.65
+          1.77
         ]
       }
     }

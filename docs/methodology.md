@@ -75,7 +75,7 @@ How it works:
 
 1. Rain is averaged over all cells within 100 km of the site.
 2. A running total adds each day's rain and halves every day, so it reflects fresh rain and ground that is already wet. It needs data for 8 of the last 10 days.
-3. The rain is *unusual* when that total reached the site's 95th percentile for 1994–2023, and at least 10 mm, on one of the last three days.
+3. The rain is *unusual* when that total reached the site's 95th percentile for 1994–2023, and at least 10 mm, on one of the last three days. It is *ordinary* only when all three days are known.
 
 `flood_confirmation` gives the result. It never changes a level:
 
@@ -84,7 +84,7 @@ How it works:
 | `confirmed` | The level comes from rain, and the second source is unusual too. |
 | `not_confirmed` | The level comes from rain, and the second source is ordinary. |
 | `river` | River flow alone sets the level, so local rain cannot confirm it. |
-| `no_data` | The second source has no recent data. |
+| `no_data` | The second source lacks one of the last three days and saw nothing unusual on the others. |
 | null | There is no flood warning. |
 
 The level stays as it is even when unconfirmed, because some floods do follow such warnings (16% of those since 2020). [Validation](#confirmed-and-unconfirmed-warnings) shows what the label is worth.
@@ -126,7 +126,7 @@ How the comparisons are made:
 - *Emergencies*: the lowest country-average SPI-3 in the six months up to the declaration, against all months not close to one.
 - *Floods*: the highest score from 7 days before the reported start to at most 21 days after it, against the same dates in years without a recorded flood within 60 days.
 
-Reasons for caution: official events are matched by place names in reports, reported dates are approximate, many floods were never recorded, and the 95% ranges in this table treat events as independent, which makes them too narrow. News reports are more common in large cities (Nairobi, Kampala, Khartoum) and in recent years, and were read by a language model whose authors estimate that about three in four records are right. A news flood therefore needs at least two reports within 25 km.
+Reasons for caution: official events are matched by place names in reports, reported dates are approximate, many floods were never recorded, and the 95% ranges in this table treat events as independent, which makes them too narrow. News reports are more common in large cities (Nairobi, Kampala, Khartoum) and in recent years, and were read by a language model whose authors estimate that about three in four records are right. A news flood therefore needs at least two records within 25 km. Two records can still come from one article that names two places.
 
 ### Confirmed and unconfirmed warnings
 
@@ -137,7 +137,7 @@ Each flood is compared with the same ten days in other years: from 7 days before
 | Confirmed | before 2020, 158 floods | 44% | 21% | 2.1 (1.7–2.5) |
 | Confirmed | since 2020, 87 floods | 55% | 27% | 2.0 (1.6–2.5) |
 | Not confirmed | before 2020 | 17% | 14% | 1.1 (0.8–1.5) |
-| Not confirmed | since 2020 | 16% | 16% | 1.0 (0.6–1.6) |
+| Not confirmed | since 2020 | 16% | 16% | 1.0 (0.6–1.8) |
 
 A confirmed warning is about twice as common around a flood as in an ordinary week. An unconfirmed one is equally common in both, so on its own it carries no measurable information. Even a confirmed warning is not a forecast: about one ordinary period in four also has one.
 

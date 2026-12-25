@@ -219,6 +219,9 @@ def test_second_rain_source_confirms_a_warning_but_never_changes_it(monkeypatch)
     for expected, result in results.items():
         assert result["flood_confirmation"] == expected
         assert result["flood_level"] == result["overall_level"] == "extreme"
+    # The newest day may be the one with the rain, so without it the warning is not called doubtful.
+    assert latest(area_rain([2.0, None]))["flood_confirmation"] == "no_data"
+    assert latest(area_rain([30.0, None]))["flood_confirmation"] == "confirmed"
     assert latest(None)["flood_confirmation"] == "no_data"
     assert results["confirmed"]["area_rain_3day_mm"] == 32
 

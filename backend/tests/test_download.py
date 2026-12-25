@@ -1,6 +1,8 @@
 import importlib.util
+import io
 import json
 import sys
+import zipfile
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -235,3 +237,16 @@ def test_a_repeat_run_only_asks_for_missing_sites(monkeypatch, archive):
     assert daily.update(date(2026, 2, 1)) == ["kept"]
     assert daily.update(date(2026, 2, 1)) == []
     assert asked == ["new", "kept", "kept"]
+
+
+def test_a_damaged_rain_file_does_not_stop_the_refresh(monkeypatch):
+    sys.path.insert(0, str(SCRIPTS))
+    area = load("download_area_rain")
+    content = io.BytesIO()
+    with zipfile.ZipFile(content, "w") as archive:
+        archive.writestr("day.tif", b"A" * 1000)
+    damaged = bytearray(content.getvalue())
+    damaged[100] ^= 255
+    for answer in (bytes(damaged), b"not a zip"):
+        monkeypatch.setattr(area, "fetch", lambda _, answer=answer: answer)
+        assert area.sample_day(date(2026, 8, 19), [{"id": "a"}]) == {"a": ""}

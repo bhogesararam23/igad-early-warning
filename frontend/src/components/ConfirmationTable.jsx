@@ -42,8 +42,8 @@ export default function ConfirmationTable({ result }) {
         ))}
       </table>
       <p className="text-sm text-stone-600 mt-2">
-        A confirmed rain warning is about twice as common around a flood as in an ordinary week. An unconfirmed one is
-        about equally common in both, so on its own it says little.
+        1.0 means a warning is as common in ordinary weeks as around floods, so it says nothing about a flood. The
+        higher the number, the more a warning tells you.
       </p>
     </figure>
   );

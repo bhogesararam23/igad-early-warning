@@ -50,5 +50,5 @@ def test_flood_alert_says_whether_a_second_source_agrees():
 
     assert "supports this warning" in text("confirmed")
     assert "check local conditions" in text("not_confirmed")
-    assert "comes from river flow" in text("river")
+    assert "River flow sets this level" in text("river")
     assert "second rain source" not in text("no_data")

@@ -46,7 +46,7 @@ Source: WFP subnational vegetation data from NASA MODIS, published on the Humani
 
 Files: `data/validation/recorded_floods.csv` and `data/validation/recorded_droughts.csv`. They are used only to check the levels.
 
-Floods come from the Dartmouth Flood Observatory (to 2019), GLIDE, and Groundsource, a dataset of floods found in news reports since 2000. An official flood is kept when its description names a monitored place. A news flood is kept when at least two reports lie within 25 km of a site, each no more than 7 days after the one before. Reports within 21 days of each other are merged. Droughts are GLIDE drought notices per country, with notices within 270 days counted as one emergency.
+Floods come from the Dartmouth Flood Observatory (to 2019), GLIDE, and Groundsource, a dataset of floods found in news reports since 2000. An official flood is kept when its description names a monitored place. A news flood is kept when at least two records lie within 25 km of a site, each no more than 7 days after the one before. Reports within 21 days of each other are merged. Droughts are GLIDE drought notices per country, with notices within 270 days counted as one emergency.
 
 ## River discharge
 

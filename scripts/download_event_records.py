@@ -2,7 +2,7 @@
 
 Floods come from the Dartmouth Flood Observatory (to 2019), GLIDE, and Groundsource
 (news reports), droughts from GLIDE. An official record is kept only when it names a
-monitored place, a news flood only when at least two reports lie close to one.
+monitored place, a news flood only when at least two records lie close to one.
 Install scripts/requirements.txt first. The application never runs this script.
 """
 
@@ -60,7 +60,7 @@ SAME_FLOOD_GAP = timedelta(days=21)
 # News reports count when they lie this close to the site and cover a small enough area.
 NEWS_RADIUS_KM = 25
 NEWS_MAX_AREA_KM2 = 10_000
-# Reports this close in time describe one flood, and one report alone is not enough.
+# Reports this close in time describe one flood, and one record alone is not enough.
 NEWS_GAP = timedelta(days=7)
 NEWS_MIN_REPORTS = 2
 # Repeated drought notices within this time describe one emergency.

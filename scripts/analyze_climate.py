@@ -324,14 +324,14 @@ def rain_rank(total: float, history: list[float]) -> float:
 
 
 def fading_totals(series: list[tuple[date, float | None]]) -> dict[date, float]:
-    """Running rain total that halves each day. Days with too little data are left out."""
+    """Running rain total that halves each day. Days without a value or with too little data before them are left out."""
     totals: dict[date, float] = {}
     total = 0.0
     known: dict[date, bool] = {}
     for day, value in series:
         total = total * AREA_RAIN_FADE + (value or 0.0)
         known[day] = value is not None
-        if sum(known.get(day - timedelta(days=back), False) for back in range(AREA_RAIN_WINDOW)) >= AREA_RAIN_KNOWN_DAYS:
+        if value is not None and sum(known.get(day - timedelta(days=back), False) for back in range(AREA_RAIN_WINDOW)) >= AREA_RAIN_KNOWN_DAYS:
             totals[day] = total
     return totals
 
@@ -345,10 +345,12 @@ def area_rain_limit(totals: dict[date, float]) -> float | None:
 def area_rain_status(totals: dict[date, float], limit: float | None, as_of: date) -> str:
     """Whether the second source saw unusual rain in the last days: unusual, ordinary, or no_data."""
     recent = [totals.get(as_of - timedelta(days=back)) for back in range(CONFIRM_DAYS)]
-    recent = [value for value in recent if value is not None]
-    if limit is None or not recent:
+    if limit is None:
         return "no_data"
-    return "unusual" if max(recent) >= limit else "ordinary"
+    if any(value is not None and value >= limit for value in recent):
+        return "unusual"
+    # A missing day may be the one with the rain, so it must not make a warning look doubtful.
+    return "no_data" if None in recent else "ordinary"
 
 
 def flood_confirmation(rain_score: float, discharge_score: float, area_status: str) -> str | None:
