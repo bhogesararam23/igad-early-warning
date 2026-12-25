@@ -67,6 +67,28 @@ The upstream service can change its model run without notice. On 2026-12-10, 11 
 
 If a river is not used, the latest discharge is null and only rain counts.
 
+### Confirmation by a second rain source
+
+A single gridded rain product often sees heavy rain that did not fall, or not there. Flood warnings are therefore checked against NOAA ARC2, a satellite and gauge product made separately from the daily source. The two are not fully independent, because both can use some of the same rain gauges.
+
+How it works:
+
+1. Rain is averaged over all cells within 100 km of the site.
+2. A running total adds each day's rain and halves every day, so it reflects fresh rain and ground that is already wet. It needs data for 8 of the last 10 days.
+3. The rain is *unusual* when that total reached the site's 95th percentile for 1994–2023, and at least 10 mm, on one of the last three days. It is *ordinary* only when all three days are known.
+
+`flood_confirmation` gives the result. It never changes a level:
+
+| Value | Meaning |
+| --- | --- |
+| `confirmed` | The level comes from rain, and the second source is unusual too. |
+| `not_confirmed` | The level comes from rain, and the second source is ordinary. |
+| `river` | River flow alone sets the level, so local rain cannot confirm it. |
+| `no_data` | The second source lacks one of the last three days and saw nothing unusual on the others. |
+| null | There is no flood warning. |
+
+The level stays as it is even when unconfirmed, because some floods do follow such warnings (16% of those since 2020). [Validation](#confirmed-and-unconfirmed-warnings) shows what the label is worth.
+
 ### How often each level occurs
 
 Applying the rules to 1994–2023 gives these averages:
@@ -89,13 +111,14 @@ Separation is the chance that an event scores higher than an ordinary period: 0.
 | --- | --- | --- | --- | --- |
 | Drought and stressed vegetation, same month | 1,227 site-months | 0.77 (0.76–0.79) | 44% | 11% |
 | Drought and declared emergencies, by country | 47 | 0.61 (0.54–0.68) | 49% | 31% |
-| Flood and recorded floods, by site | 139 | 0.60 (0.56–0.64) | 44% | 32% |
+| Flood and recorded floods, by site | 245 | 0.68 (0.65–0.71) | 50% | 25% |
 
 What this means:
 
 - **Drought levels carry real information.** A high level is four times as common when vegetation is stressed as when it is not. More than half of stressed months are still missed at that level, and other causes than rain also affect vegetation.
 - **Drought levels say little about when an emergency is declared.** Declarations also depend on food prices, conflict, and policy, and often come later.
-- **Flood levels are weak.** At least one moderate day falls in 60% of ordinary four-week periods in the flood season. The extreme level is reached about as often near recorded floods (6.5%) as in ordinary weeks (6.1%), so it is not evidence of a flood.
+- **Flood levels are weak on their own.** At least one moderate day falls in 53% of the ordinary periods compared. The extreme level is more telling, at 12% of floods against 4% of ordinary periods, but it misses most floods.
+- **The flood score did not improve; the records did.** An earlier version of this page reported 0.60 on 139 floods from official lists. The method is the same. The 0.68 comes from adding news-based floods, which are dated more exactly.
 
 How the comparisons are made:
 
@@ -103,10 +126,36 @@ How the comparisons are made:
 - *Emergencies*: the lowest country-average SPI-3 in the six months up to the declaration, against all months not close to one.
 - *Floods*: the highest score from 7 days before the reported start to at most 21 days after it, against the same dates in years without a recorded flood within 60 days.
 
-Reasons for caution: events are matched by place names in reports, reported dates are approximate, many floods were never recorded, and the 95% ranges treat events as independent, which makes them too narrow. A daily CHIRPS v2 series was also tried for the flood level. It scored 0.63 against 0.60, which is too small a gain on this evidence to justify a change.
+Reasons for caution: official events are matched by place names in reports, reported dates are approximate, many floods were never recorded, and the 95% ranges in this table treat events as independent, which makes them too narrow. News reports are more common in large cities (Nairobi, Kampala, Khartoum) and in recent years, and were read by a language model whose authors estimate that about three in four records are right. A news flood therefore needs at least two records within 25 km. Two records can still come from one article that names two places.
 
-The thresholds were not tuned on these events. Tuning and testing on the same events would make the result look better than it is.
+### Confirmed and unconfirmed warnings
 
+Each flood is compared with the same ten days in other years: from 7 days before the reported start to 2 days after it.
+
+| Rain warning | Period | At floods | Ordinary weeks | Times as common (95% range) |
+| --- | --- | --- | --- | --- |
+| Confirmed | before 2020, 158 floods | 44% | 21% | 2.1 (1.7–2.5) |
+| Confirmed | since 2020, 87 floods | 55% | 27% | 2.0 (1.6–2.5) |
+| Not confirmed | before 2020 | 17% | 14% | 1.1 (0.8–1.5) |
+| Not confirmed | since 2020 | 16% | 16% | 1.0 (0.6–1.8) |
+
+A confirmed warning is about twice as common around a flood as in an ordinary week. An unconfirmed one is equally common in both, so on its own it carries no measurable information. Even a confirmed warning is not a forecast: about one ordinary period in four also has one.
+
+The second source was chosen on floods before 2020. The floods since then had already been used for one other test (see below), but the confirmation rule was tried once and not adjusted to them. The ranges redraw whole sites, because floods at one place are not independent. River warnings are too few to judge separately.
+
+### Changes that were tested and rejected
+
+| Idea | Result |
+| --- | --- |
+| Replace the daily rain with the ARC2 total | Better on floods before 2020, where it was developed. On floods kept aside since 2020 it separated flood weeks from the same weeks in other years no better: 0.740 against 0.737, with a likely difference of −0.07 to +0.09. On the 21 of those floods from official lists it was worse, 0.70 against 0.83. It did catch more floods for the same number of alert days (74% against 62% when alerting on 5% of days), which is not enough to replace the method. |
+| Ranks within the season instead of the whole year | No gain in separation, fewer floods caught for the same number of alert days |
+| Soil wetness from NASA POWER | No gain |
+| Rain over the upstream basin instead of a circle | No gain at these sites |
+| Daily CHIRPS v2 | 0.63 against 0.60 on the earlier list, too small a gain |
+
+These trials were run once by hand with a slightly different grouping of events, so their figures are not exactly comparable with the tables above. The floods since 2020 have now been used for testing. A future flood method needs newer floods for a fair test.
+
+The level thresholds were not tuned on these events. Tuning and testing on the same events would make the result look better than it is.
 
 ## Combined status
 
@@ -114,7 +163,7 @@ The location status is the more severe of the drought and flood classes. Alerts 
 
 ## Alert text
 
-`backend/app/alerts/composer.py` builds text from the numbers and an action template per hazard and level. Examples of data in the text: three-month rain, its normal value, SPI-3, and vegetation for drought; daily rain, 3-day rain, and river name plus discharge for flood. No language model is used.
+`backend/app/alerts/composer.py` builds text from the numbers and an action template per hazard and level. Examples of data in the text: three-month rain, its normal value, SPI-3, and vegetation for drought; daily rain, 3-day rain, and river name plus discharge and the second rain source for flood. No language model is used.
 
 The stored assessment `explanation` in `backend/app/services/assessment.py` is shorter: SPI-3 value with its month, flood score, and river name plus discharge and its date when used.
 

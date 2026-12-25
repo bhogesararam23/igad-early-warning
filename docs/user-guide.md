@@ -1,6 +1,6 @@
 # User guide
 
-This guide covers the dashboard at `http://localhost:5173`. To start it, follow the [quick start](../README.md#quick-start). Screenshots show the snapshot of 15 December 2026.
+This guide covers the dashboard at `http://localhost:5173`. To start it, follow the [quick start](../README.md#quick-start). Screenshots show the snapshot of 20 December 2026.
 
 ## Risk levels
 
@@ -23,7 +23,7 @@ Drought levels match past events fairly well and flood levels only weakly. See [
 - **Notice:** appears when the data is more than a week old.
 - **Counts** at the top cover the sites shown.
 - **Map:** each dot is a site, coloured by its overall level. Hover for the name and click to open the site, or move through the dots with Tab and press Enter. Brown countries are IGAD members and grey ones are neighbours.
-- **Site list:** shows both hazard levels, SPI-3 and its last month, and the date of the flood data.
+- **Site list:** shows both hazard levels, the [label of a flood warning](#flood-warning-labels), SPI-3 and its last month, and the date of the flood data.
 
 The menu at the top right limits the map, list, and counts to one country.
 
@@ -40,9 +40,21 @@ The menu at the top right limits the map, list, and counts to one country.
 | Vegetation | How green the district is, as a share of normal for that month. If drought is high and vegetation is normal, check local conditions. |
 | Dry days | Days in a row, up to the data date, with less than 1 mm of rain. |
 | Daily and 3-day rain | Totals ending on the flood data date. They come from a different source than the drought rain. |
+| Second rain source | Three-day rain within 100 km from another satellite product, and whether the recent rain is unusual for the site. |
 | River flow | Modelled flow and its date, which can be earlier than the rain date. |
 
 The charts show the last 12 months of rain, the last 12 months of river flow where it is usable, and SPI for the last three years. Long stretches below −1 mark dry periods.
+
+### Flood warning labels
+
+| Label | What to do with it |
+| --- | --- |
+| Confirmed | A second rain source agrees. Such warnings are about twice as common around floods as in ordinary weeks. Take it seriously. |
+| Not confirmed | The second source saw nothing unusual. Such warnings were as common in ordinary weeks as around floods. Check local conditions first. |
+| River flow | River flow sets the level, so rain data cannot confirm it. |
+| Not checked | The second source lacks some of the last three days. |
+
+The label never changes the level. No label means there is no flood warning.
 
 ### When river data is not used
 

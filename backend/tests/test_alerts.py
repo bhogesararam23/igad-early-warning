@@ -36,3 +36,19 @@ def test_flood_alert_includes_river_when_present():
     assert "Beledweyne" in message
     assert "Shebelle" in message
     assert context["risk_level"] == "extreme"
+
+
+def test_flood_alert_says_whether_a_second_source_agrees():
+    def text(confirmation):
+        assessment = {
+            "flood_level": "high",
+            "precipitation_mm": 48.0,
+            "rain_3day_mm": 91.5,
+            "flood_confirmation": confirmation,
+        }
+        return compose_alert("ke-nairobi", "flood", assessment)[0]
+
+    assert "supports this warning" in text("confirmed")
+    assert "check local conditions" in text("not_confirmed")
+    assert "River flow sets this level" in text("river")
+    assert "second rain source" not in text("no_data")

@@ -21,6 +21,13 @@ VEGETATION_CLAUSES = {
 }
 
 
+CONFIRMATION_CLAUSES = {
+    "confirmed": "A second rain source also shows unusual rain in the area, which supports this warning.",
+    "not_confirmed": "A second rain source does not show unusual rain in the area, so check local conditions before acting.",
+    "river": "River flow sets this level, so rain data cannot confirm it.",
+}
+
+
 def compose_alert(location_id: str, hazard_type: str, assessment: dict) -> tuple[str, dict]:
     location = catalog_location(location_id) or {"name": location_id, "country": ""}
     name = location["name"]
@@ -43,6 +50,7 @@ def compose_alert(location_id: str, hazard_type: str, assessment: dict) -> tuple
         rain_3day = assessment.get("rain_3day_mm")
         discharge = assessment.get("river_discharge_m3s")
         river = location.get("river_name")
+        confirmation = CONFIRMATION_CLAUSES.get(assessment.get("flood_confirmation"))
         action = FLOOD_ACTIONS.get(level, "Stay alert to rainfall and river conditions.")
         river_clause = (
             f" The {river} discharge is {discharge} m³/s."
@@ -52,6 +60,7 @@ def compose_alert(location_id: str, hazard_type: str, assessment: dict) -> tuple
         message = (
             f"{name}, {country} is under {level} flood watch. "
             f"Latest daily rainfall is {rain} mm and the 3-day total is {rain_3day} mm.{river_clause} "
+            f"{confirmation + ' ' if confirmation else ''}"
             f"{action}"
         )
     context = {

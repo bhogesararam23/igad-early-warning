@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ConfirmationTable from '../components/ConfirmationTable';
 import ValidationTable from '../components/ValidationTable';
 import { getSources, getValidation } from '../api/client';
 
@@ -44,6 +45,11 @@ export default function MethodologyPage() {
         too much to be compared over time, when the upstream model changed, or when the last value is
         more than 10 days old. The site page then says so and only rainfall counts.
       </p>
+      <p>
+        A rain warning is then checked against a second rain source, the NOAA rainfall archive averaged
+        within 100 km. It is marked confirmed when that source also saw unusual rain in the last three
+        days. The mark never changes the level, but an unconfirmed warning deserves a local check first.
+      </p>
       {validation && (
         <>
           <h3 className="text-xl font-semibold">How well it matches real events</h3>
@@ -72,6 +78,7 @@ export default function MethodologyPage() {
             unit="floods"
             result={validation.flood}
           />
+          {validation.flood_confirmation && <ConfirmationTable result={validation.flood_confirmation} />}
         </>
       )}
       <h3 className="text-xl font-semibold">Alerts</h3>

@@ -1,7 +1,7 @@
 {
   "runtime_policy": "The application reads only files stored in this repository. Download scripts may contact public open-data services when a maintainer chooses to refresh the archive.",
   "climatology_period": {"start": "1994-01-01", "end": "2023-12-31"},
-  "observation_period": {"start": "1994-01-01", "end": "2026-12-15"},
+  "observation_period": {"start": "1994-01-01", "end": "2026-12-20"},
   "sources": [
     {
       "id": "open-meteo-era5",
@@ -42,6 +42,22 @@
       "license": "CC BY",
       "variables": ["10-day NDVI by district"],
       "citation": "World Food Programme, from NASA MODIS data, through the Humanitarian Data Exchange."
+    },
+    {
+      "id": "noaa-arc2",
+      "name": "NOAA African Rainfall Climatology, version 2 (ARC2)",
+      "url": "https://www.cpc.ncep.noaa.gov/products/international/data.shtml",
+      "license": "Public domain, United States government work",
+      "variables": ["daily precipitation, averaged within 100 km, used only to confirm flood warnings"],
+      "citation": "Novella, N. S. and Thiaw, W. M. (2013). African Rainfall Climatology Version 2 for Famine Early Warning Systems. Journal of Applied Meteorology and Climatology 52, 588-606."
+    },
+    {
+      "id": "groundsource",
+      "name": "Groundsource, flood events from news reports",
+      "url": "https://doi.org/10.5281/zenodo.24553440",
+      "license": "CC BY 4.0",
+      "variables": ["recorded floods, used only for validation"],
+      "citation": "Mayo, R. et al. (2026). Groundsource: A Dataset of Flood Events from News. Zenodo."
     },
     {
       "id": "dfo-floods",

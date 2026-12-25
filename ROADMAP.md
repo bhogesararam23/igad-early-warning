@@ -41,7 +41,7 @@ Known limits:
 - The snapshot is refreshed by a maintainer, not on a schedule.
 - There is no forecast, only a watch based on the latest observations.
 - There is no notification delivery, login, or operator workflow.
-- Flood levels match recorded floods only weakly.
+- Flood levels match recorded floods only weakly, except when a second rain source confirms them.
 - See [docs/status.md](docs/status.md) for the full list.
 
 ## Future
@@ -57,7 +57,9 @@ Known limits:
 ### Phase 2 — Better risk intelligence
 
 - [x] Test drought and flood classes against recorded past events
-- [ ] A better flood signal: rain upstream, soil moisture, season-aware ranks, tested on events kept aside
+- [x] Test rain upstream, soil wetness, season-aware ranks, and another rain source for floods; none was good enough to replace the method
+- [x] Mark flood warnings that a second rain source confirms
+- [ ] A flood forecast, for example from open GloFAS or rainfall forecasts stored at refresh time, tested on floods after 2026
 - [x] Longer drought indices (SPI-6, SPI-12)
 - [ ] Seasonal outlook where the thirty-year record supports it
 - [ ] Confidence notes that state sample size and data source

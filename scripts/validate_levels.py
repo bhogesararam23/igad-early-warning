@@ -33,6 +33,11 @@ DAYS_BEFORE = 7
 DAYS_AFTER = 21
 # Other years with a recorded flood this close to the same dates are not ordinary.
 CLEAR_DAYS = 60
+# Confirmation is checked on short windows, close to the reported start.
+CONFIRM_DAYS_AFTER = 2
+CONFIRM_CLEAR_DAYS = 30
+# The confirmation rule was developed on earlier floods only.
+CONFIRM_CHECK_YEAR = 2020
 STRESSED_VEGETATION = -1.0
 RESAMPLES = 1000
 
@@ -69,22 +74,27 @@ def compare(event: list[float], ordinary: list[float], levels: dict[str, float])
     }
 
 
-def flood_scores(location: dict, source_break: date | None) -> dict[date, float]:
-    """The daily flood score the published method gives for the whole record."""
+def ranks(values: np.ndarray, history: np.ndarray) -> np.ndarray:
+    return np.searchsorted(np.sort(history), values, "left") / len(history)
+
+
+def rain_scores(location: dict) -> dict[date, float]:
+    """The rain part of the daily flood score, for the whole record."""
     rows = analyze.drop_unreported_days(analyze.read_csv_gz(analyze.CLIMATE_DIR / f"{location['id']}.csv.gz"))
     days = [analyze.parse_day(row["date"]) for row in rows]
     rain = np.array([analyze.to_float(row["precipitation_sum"]) or 0.0 for row in rows])
     known = np.array([day <= analyze.CLIMATOLOGY_END for day in days])
 
-    def ranks(values: np.ndarray, history: np.ndarray) -> np.ndarray:
-        return np.searchsorted(np.sort(history), values, "left") / len(history)
-
     three_day = np.convolve(rain, np.ones(3))[: len(rain)]
     score = np.zeros(len(rain))
     for totals in (rain, three_day):
         score = np.maximum(score, np.where(totals >= analyze.MIN_FLOOD_RAIN_MM, ranks(totals, totals[known]), 0))
-    scores = dict(zip(days, score.tolist()))
+    return dict(zip(days, score.tolist()))
 
+
+def flood_scores(location: dict, source_break: date | None) -> dict[date, float]:
+    """The daily flood score the published method gives for the whole record."""
+    scores = rain_scores(location)
     river = analyze.discharge_series(analyze.read_csv_gz(analyze.DISCHARGE_DIR / f"{location['id']}.csv.gz"))
     river = [(day, value) for day, value in river if not source_break or day < source_break]
     if river and analyze.river_status(river, river[-1][0]) == "used":
@@ -128,6 +138,68 @@ def validate_floods(scores: dict[str, dict[date, float]], floods: list[dict]) ->
                 if peak is not None:
                     ordinary.append(peak)
     return compare(event, ordinary, FLOOD_LEVELS)
+
+
+def confirmation_days(scores: dict[date, float], area_rain: list) -> dict[date, str | None]:
+    """For every day with both rain sources: confirmed, not_confirmed, or None without a rain warning."""
+    totals = analyze.fading_totals(area_rain)
+    limit = analyze.area_rain_limit(totals)
+    result = {}
+    for day, score in scores.items():
+        status = analyze.area_rain_status(totals, limit, day)
+        if status != "no_data":
+            result[day] = analyze.flood_confirmation(score, 0.0, status)
+    return result
+
+
+def confirmation_windows(days_by_site: dict[str, dict], floods: list[dict], years: range) -> list[tuple[str, bool, str | None]]:
+    """Site, whether a flood was recorded, and the best confirmation seen, for each short window."""
+    starts = defaultdict(list)
+    for flood in floods:
+        starts[flood["location_id"]].append(date.fromisoformat(flood["start"]))
+    windows = []
+    for site, site_starts in starts.items():
+        for start in site_starts:
+            if start.year not in years:
+                continue
+            for year in years:
+                other = start if year == start.year else shifted(start, year)
+                if other != start and any(abs((other - first).days) < CONFIRM_CLEAR_DAYS for first in site_starts):
+                    continue
+                dates = [other + timedelta(days=offset) for offset in range(-DAYS_BEFORE, CONFIRM_DAYS_AFTER + 1)]
+                states = [days_by_site[site][day] for day in dates if day in days_by_site[site]]
+                if len(states) < len(dates) / 2:
+                    continue
+                best = next((state for state in ("confirmed", "not_confirmed") if state in states), None)
+                windows.append((site, other == start, best))
+    return windows
+
+
+def validate_confirmation(windows: list[tuple[str, bool, str | None]]) -> dict:
+    """How much more common each kind of rain warning is around floods than in ordinary weeks."""
+    sites = sorted({site for site, _, _ in windows})
+    result = {
+        "events": sum(flood for _, flood, _ in windows),
+        "ordinary_periods": sum(not flood for _, flood, _ in windows),
+    }
+    random = np.random.default_rng(0)
+    draws = [np.bincount(random.integers(0, len(sites), len(sites)), minlength=len(sites)) for _ in range(RESAMPLES)]
+    for state in ("confirmed", "not_confirmed"):
+        # Per site: flood windows, those with this warning, ordinary windows, those with this warning.
+        counts = np.zeros((len(sites), 4))
+        for site, flood, best in windows:
+            counts[sites.index(site), 0 if flood else 2] += 1
+            counts[sites.index(site), 1 if flood else 3] += best == state
+        total = counts.sum(axis=0)
+        # Whole sites are redrawn, because floods at one site are not independent.
+        spread = [(row[1] / row[0]) / (row[3] / row[2]) for row in (draw @ counts for draw in draws) if row[0] and row[3]]
+        result[state] = {
+            "caught": round(total[1] / total[0], 3),
+            "ordinary": round(total[3] / total[2], 3),
+            "ratio": round((total[1] / total[0]) / (total[3] / total[2]), 2),
+            "ratio_range": [round(float(value), 2) for value in np.percentile(spread, [2.5, 97.5])],
+        }
+    return result
 
 
 def validate_vegetation(spi: dict[str, dict], ndvi: dict[str, dict]) -> dict:
@@ -185,9 +257,20 @@ def main() -> None:
         for location in locations
     }
     floods = read_events(FLOODS_PATH)
+    area_rain = analyze.read_daily_table(analyze.AREA_RAIN_PATH)
+    days = {item["id"]: confirmation_days(rain_scores(item), area_rain[item["id"]]) for item in locations}
+    first, last = analyze.CLIMATOLOGY_START.year, max(max(values) for values in days.values()).year
     result = {
         "generated_on": date.today().isoformat(),
         "flood": validate_floods({item["id"]: flood_scores(item, source_break) for item in locations}, floods),
+        "flood_confirmation": {
+            "developed_on": validate_confirmation(
+                confirmation_windows(days, floods, range(first, CONFIRM_CHECK_YEAR))
+            ),
+            "checked_on": validate_confirmation(
+                confirmation_windows(days, floods, range(CONFIRM_CHECK_YEAR, last + 1))
+            ),
+        },
         "drought_vegetation": validate_vegetation(spi, analyze.read_monthly_table(analyze.VEGETATION_PATH)),
         "drought_emergencies": validate_emergencies(
             spi, {item["id"]: item["country"] for item in locations}, read_events(DROUGHTS_PATH)

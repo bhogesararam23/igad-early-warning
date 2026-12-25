@@ -1,5 +1,8 @@
 # Needed only by maintainers who refresh the archives, not by the application.
-# CHIRPS files, scripts/download_monthly_data.py
+# CHIRPS and ARC2 files, scripts/download_monthly_data.py and download_area_rain.py
 rasterio>=1.4,<2
 # Dartmouth flood archive, scripts/download_event_records.py
 pyshp>=2.3,<4
+# News flood records, scripts/download_event_records.py
+pyarrow>=18
+shapely>=2.1,<3

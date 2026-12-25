@@ -18,6 +18,7 @@ CATALOG_PATH = ROOT / "data" / "catalog" / "locations.json"
 CLIMATE_DIR = ROOT / "data" / "raw" / "climate"
 DISCHARGE_DIR = ROOT / "data" / "raw" / "discharge"
 RAINFALL_PATH = ROOT / "data" / "raw" / "chirps_monthly.csv"
+AREA_RAIN_PATH = ROOT / "data" / "raw" / "area_rain_daily.csv.gz"
 VEGETATION_PATH = ROOT / "data" / "raw" / "vegetation_monthly.csv"
 PROCESSED_DIR = ROOT / "data" / "processed"
 CLIMATOLOGY_START = date(1994, 1, 1)
@@ -41,6 +42,14 @@ BREAK_FACTOR = 2.0
 BREAK_SHARE = 0.5
 # The new level must hold across this many values, so one bad day is not a break.
 BREAK_WINDOW = 7
+
+# The second rain source is a total that loses this share each day, so it covers fresh rain and wet ground.
+AREA_RAIN_FADE = 0.5
+# It confirms a flood warning when it was unusual on one of this many last days.
+CONFIRM_DAYS = 3
+# A total needs this many known days out of the last ten.
+AREA_RAIN_WINDOW = 10
+AREA_RAIN_KNOWN_DAYS = 8
 
 # SPI lengths in months. SPI-3 sets the drought level, the others give context.
 SPI_MONTHS = (1, 3, 6, 12)
@@ -67,6 +76,16 @@ def read_monthly_table(path: Path) -> dict[str, dict[tuple[int, int], float]]:
                 value = to_float(text)
                 if value is not None:
                     series[site][(int(year), int(month))] = value
+    return dict(series)
+
+
+def read_daily_table(path: Path) -> dict[str, list[tuple[date, float | None]]]:
+    """Daily values by site, from a table with a row per day and a column per site."""
+    series: dict[str, list[tuple[date, float | None]]] = defaultdict(list)
+    for row in read_csv_gz(path):
+        day = parse_day(row.pop("date"))
+        for site, text in row.items():
+            series[site].append((day, to_float(text)))
     return dict(series)
 
 
@@ -304,6 +323,46 @@ def rain_rank(total: float, history: list[float]) -> float:
     return percentile_rank(total, history) if total >= MIN_FLOOD_RAIN_MM else 0.0
 
 
+def fading_totals(series: list[tuple[date, float | None]]) -> dict[date, float]:
+    """Running rain total that halves each day. Days without a value or with too little data before them are left out."""
+    totals: dict[date, float] = {}
+    total = 0.0
+    known: dict[date, bool] = {}
+    for day, value in series:
+        total = total * AREA_RAIN_FADE + (value or 0.0)
+        known[day] = value is not None
+        if value is not None and sum(known.get(day - timedelta(days=back), False) for back in range(AREA_RAIN_WINDOW)) >= AREA_RAIN_KNOWN_DAYS:
+            totals[day] = total
+    return totals
+
+
+def area_rain_limit(totals: dict[date, float]) -> float | None:
+    """Total from which the rain around the site counts as unusual there."""
+    limit = percentile([value for day, value in totals.items() if CLIMATOLOGY_START <= day <= CLIMATOLOGY_END], FLOOD_MODERATE)
+    return None if limit is None else max(limit, MIN_FLOOD_RAIN_MM)
+
+
+def area_rain_status(totals: dict[date, float], limit: float | None, as_of: date) -> str:
+    """Whether the second source saw unusual rain in the last days: unusual, ordinary, or no_data."""
+    recent = [totals.get(as_of - timedelta(days=back)) for back in range(CONFIRM_DAYS)]
+    if limit is None:
+        return "no_data"
+    if any(value is not None and value >= limit for value in recent):
+        return "unusual"
+    # A missing day may be the one with the rain, so it must not make a warning look doubtful.
+    return "no_data" if None in recent else "ordinary"
+
+
+def flood_confirmation(rain_score: float, discharge_score: float, area_status: str) -> str | None:
+    """How far a flood warning can be trusted. It never changes the level."""
+    level = flood_class(max(rain_score, discharge_score))
+    if level == "low":
+        return None
+    if flood_class(rain_score) != level:
+        return "river"
+    return {"unusual": "confirmed", "ordinary": "not_confirmed"}.get(area_status, "no_data")
+
+
 def drop_unreported_days(rows: list[dict]) -> list[dict]:
     """Remove trailing days without rainfall, so a data delay is not read as dry."""
     end = len(rows)
@@ -383,7 +442,11 @@ def recent_window(rows: list[dict], days: int) -> list[dict]:
 
 
 def analyze_location(
-    location: dict, rain: dict, ndvi: dict | None = None, source_break: date | None = None
+    location: dict,
+    rain: dict,
+    ndvi: dict | None = None,
+    source_break: date | None = None,
+    area_rain: list[tuple[date, float | None]] | None = None,
 ) -> dict:
     climate_rows = drop_unreported_days(read_csv_gz(CLIMATE_DIR / f"{location['id']}.csv.gz"))
     if not climate_rows:
@@ -440,6 +503,10 @@ def analyze_location(
     rain_score = max(rain_rank(latest_daily_rain, climate_daily), rain_rank(latest_3day, climate_3day))
     discharge_score = percentile_rank(latest_river[1], climate_discharge) if latest_river else 0.0
     flood_score = max(rain_score, discharge_score)
+
+    area_totals = fading_totals(area_rain or [])
+    area_status = area_rain_status(area_totals, area_rain_limit(area_totals), as_of)
+    area_3day = [value for day, value in area_rain or [] if timedelta(0) <= as_of - day < timedelta(days=3)]
 
     dry_days = consecutive_dry_days(climate_rows)
     drought_level = drought["drought_level"]
@@ -498,6 +565,9 @@ def analyze_location(
             **vegetation_summary(ndvi or {}, drought["drought_month"]),
             "flood_level": flood_level,
             "flood_score": round(flood_score, 4),
+            "flood_confirmation": flood_confirmation(rain_score, discharge_score, area_status),
+            "area_rain_status": area_status,
+            "area_rain_3day_mm": round(sum(area_3day), 1) if len(area_3day) == 3 and None not in area_3day else None,
             "overall_level": overall,
         },
         "monthly": monthly_totals(climate_rows),
@@ -514,11 +584,13 @@ def main() -> None:
         "method": {
             "drought": "SPI-3 from complete months of CHIRPS v3 rainfall, gamma fit on the 1994-2023 climatology, WMO-style classes",
             "flood": "Percentile rank of daily rain, 3-day rain, and river discharge in the site's own 1994-2023 record; moderate from the 95th, high from the 99th, extreme from the 99.9th percentile",
+            "flood_confirmation": "Second rain source, NOAA ARC2 within 100 km, unusual in the last 3 days; never changes a level",
         },
         "locations": [],
     }
     rain = read_monthly_table(RAINFALL_PATH)
     vegetation = read_monthly_table(VEGETATION_PATH)
+    area_rain = read_daily_table(AREA_RAIN_PATH)
     rivers = {
         location["id"]: discharge_series(read_csv_gz(DISCHARGE_DIR / f"{location['id']}.csv.gz"))
         for location in catalog["locations"]
@@ -531,7 +603,11 @@ def main() -> None:
     for location in catalog["locations"]:
         print(f"Analyzing {location['id']}...")
         results[location["id"]] = analyze_location(
-            location, rain.get(location["id"], {}), vegetation.get(location["id"]), source_break
+            location,
+            rain.get(location["id"], {}),
+            vegetation.get(location["id"]),
+            source_break,
+            area_rain.get(location["id"]),
         )
     # Write only once every site has succeeded, so a failure leaves the old results intact.
     for location in catalog["locations"]:

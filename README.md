@@ -10,7 +10,7 @@ It turns thirty years of open climate data into one risk level per site, shows t
 ![Regional overview with risk counts, a map of 34 sites, and the site list](docs/images/overview.webp)
 
 > [!IMPORTANT]
-> This is a working prototype, not an official warning service. Tested against past events, its drought levels are a fair match and its flood levels only a weak one ([results](docs/methodology.md#validation)). Its data stops at 15 December 2026. Always follow your national meteorological service. The open problems are listed in [Status and known gaps](docs/status.md).
+> This is a working prototype, not an official warning service. Tested against past events, its drought levels are a fair match and its flood levels only a weak one ([results](docs/methodology.md#validation)). Its data stops at 20 December 2026. Always follow your national meteorological service. The open problems are listed in [Status and known gaps](docs/status.md).
 
 ## What it does
 
@@ -18,7 +18,8 @@ It turns thirty years of open climate data into one risk level per site, shows t
 - **Classifies drought** with the Standardized Precipitation Index (SPI), comparing recent rain with what is normal for that place and season.
 - **Adds a second opinion** from satellite vegetation, so a drought warning can be checked.
 - **Classifies floods** by how unusual the latest rain and river flow are in the site's own record.
-- **Publishes its own accuracy**, measured against 139 recorded floods, 47 drought emergencies, and 24 years of vegetation data.
+- **Checks flood warnings** against a second rain source. Confirmed warnings are about twice as common around real floods as in ordinary weeks; unconfirmed ones are not.
+- **Publishes its own accuracy**, measured against 245 recorded floods, 47 drought emergencies, and 24 years of vegetation data.
 - **Rejects bad river data** and says why, instead of showing a misleading level.
 - **Writes plain-language alerts** from templates, with a suggested action.
 - **Works without a network.** No API key, account, cloud service, or language model.
@@ -81,7 +82,7 @@ The site's level is the worse of the two. [Methodology](docs/methodology.md) exp
 
 ## Current snapshot
 
-Daily data to 15 December and drought data to the end of November 2026, analysed on 24 December 2026:
+Daily data to 20 December and drought data to the end of November 2026, analysed on 25 December 2026:
 
 | Low | Moderate | High | Extreme |
 | --- | --- | --- | --- |
@@ -117,11 +118,12 @@ GitHub Actions runs these on every pull request.
 The code is released under the [MIT License](LICENSE). The data keeps its publishers' terms:
 
 - **CHIRPS v3:** monthly rainfall, public domain
+- **NOAA ARC2:** second rain source for flood warnings, public domain
 - **ERA5 through Open-Meteo:** daily climate for 7 sites
 - **NASA POWER:** daily climate for 27 sites
 - **GloFAS through Open-Meteo:** river flow for 13 sites
 - **WFP, from NASA MODIS:** vegetation, CC BY
-- **Dartmouth Flood Observatory (CC BY) and GLIDE (CC BY-IGO):** past events, for validation
+- **Dartmouth Flood Observatory (CC BY), GLIDE (CC BY-IGO), and Groundsource (CC BY 4.0):** past events, for validation
 - **Natural Earth:** country boundaries, public domain
 
 Open-Meteo offers its free service for non-commercial use, so check its terms before using this archive commercially. Citations are in [Data](docs/data.md). Boundaries on the map come from Natural Earth and do not express a position on any territory.

@@ -1,15 +1,15 @@
 # Status and known gaps
 
-Last reviewed 24 December 2026. Update this page when you fix or find a gap.
+Last reviewed 25 December 2026. Update this page when you fix or find a gap.
 
-**In short:** the software works from end to end, the calculations are tested, and the levels have been compared with real events. Drought levels are a fair match. Flood levels are weak. The system is not ready for operational use, because of that weakness, because the data is refreshed by hand, and because nothing is sent to anyone.
+**In short:** the software works from end to end, the calculations are tested, and the levels have been compared with real events. Drought levels are a fair match. Flood levels are weak, but each rain warning now says whether a second rain source agrees, and the ones that agree are more reliable. The system is not ready for operational use, because of that weakness, because the data is refreshed by hand, and because nothing is sent to anyone.
 
 | Area | State |
 | --- | --- |
 | Offline API and dashboard | Working |
 | Drought classification | Working, fair match with vegetation, weak match with declared emergencies |
-| Flood classification | Working, but only slightly better than chance |
-| River data | Working for 12 of 13 river sites, at risk (gap 2) |
+| Flood classification | Working, weak match with recorded floods; confirmed warnings are about twice as common around floods |
+| River data | Out of use since the upstream model changed (gap 2) |
 | Data refresh | Manual |
 | Forecast | Not built |
 | Alert delivery | Not built |
@@ -17,23 +17,25 @@ Last reviewed 24 December 2026. Update this page when you fix or find a gap.
 
 ## Most important gaps
 
-### 1. Flood levels are only slightly better than chance
+### 1. Flood levels are a weak guide on their own
 
-Against 139 recorded floods, the flood score separates flood weeks from ordinary weeks with a score of 0.60, where 0.50 is a coin toss. The extreme level is reached as often in ordinary weeks as around floods. The likely reasons are that local rain is not the rain that fills a river, a single wet day is common in the rainy season, and gridded rain misses local storms. Treat a flood level as "unusually wet", not as "a flood is likely".
+Against 245 recorded floods, the flood score separates flood periods from ordinary ones with a score of 0.68, where 0.50 is a coin toss and 1.00 is perfect. Look at the label next to the level: warnings confirmed by a second rain source are about twice as common around floods as in ordinary weeks, and unconfirmed ones are no more common. About one ordinary period in four still has a confirmed warning.
+
+Replacing the rain source and adding soil wetness, seasons, or upstream rain were all tested and did not hold up ([details](methodology.md#changes-that-were-tested-and-rejected)). The likely reasons are that local rain is not the rain that fills a river, a single wet day is common in the rainy season, and gridded rain misses local storms. Treat a flood level as "unusually wet", not as "a flood is likely".
 
 Drought levels do better, 0.77 against vegetation. Moderate drought is common by design, though: sites were at moderate or worse in about 33% of months in 1994–2023, so roughly eleven drought alerts across 34 sites is an ordinary month. All figures and their limits are in the [methodology](methodology.md#validation).
 
-### 2. River data may stop being usable
+### 2. River data is out of use
 
-On 10 December 2026 the upstream river model changed and most flows dropped overnight. The system ignores values from that day on, so the last usable river value is from 9 December. If the break remains at the next refresh, that value will be more than 10 days old and flood risk will rest on rain alone. If the upstream values recover but the bad period stays in the archive, river data stays ignored until a maintainer downloads the series again.
+On 10 December 2026 the upstream river model changed and most flows dropped overnight. The system ignores values from that day on. The last usable value, from 9 December, is now more than 10 days old, so **no site uses river flow and flood levels rest on rain alone**. The upstream values were still low at the refresh on 25 December. If they recover but the bad period stays in the archive, river data stays ignored until a maintainer downloads the series again.
 
 ### 3. Refreshing the data is manual
 
-A maintainer runs the scripts and commits the result. The scripts extend the archive, but Open-Meteo limits requests per network address each day, which stopped the last daily refresh. The daily files therefore still end on 15 December 2026, while the monthly files are complete to November. The dashboard warns when data is more than a week old.
+A maintainer runs the scripts and commits the result. Open-Meteo limits requests per network address, so a refresh can stop part way. Run the script again until it reports no missing sites; it asks only for those. The daily files end on 20 December 2026 and the monthly files in November. The dashboard warns when data is more than a week old.
 
 ### 4. The daily rain source drifts
 
-Yearly rain in the daily files changes by more than 1.5 times between 1994–2003 and 2018–2025 at 11 of 34 sites. Drought no longer uses these files, but the flood level and dry-day count still do. Where the source became wetter over time, recent rain ranks too high.
+Yearly rain in the daily files changes by more than 1.5 times between 1994–2003 and 2018–2025 at 11 of 34 sites. Drought no longer uses these files, but the flood level and dry-day count still do. Where the source became wetter over time, recent rain ranks too high. The second rain source drifts less, but Khartoum and Kassala are still more than 1.5 times wetter in 2014–2023 than in 1994–2003, so warnings there are confirmed too easily.
 
 ### 5. There is no forecast or delivery
 
@@ -53,12 +55,15 @@ The system describes the latest data day. It does not look ahead, and nobody rec
 | Five sites have no vegetation data | Their drought level has no second opinion |
 | Vegetation covers a whole district | It can differ from conditions at the site |
 | No soil moisture, crop, or exposure data | The drought level means a rain deficit only |
+| ARC2 has 62 days without data since 1994, 18 of them in 2024 | They count as dry; the check is skipped when more than 2 of the last 10 days are missing |
+| News floods cluster in large cities and recent years | The flood validation says more about Nairobi than about small towns |
 
 ## Method gaps
 
 | Gap | Effect |
 | --- | --- |
-| Flood ranks ignore the season | An unusual dry-season rise in a river can stay low |
+| Flood ranks ignore the season | An unusual dry-season rise in a river can stay low. Season-aware rain ranks were tested and did not help |
+| River-led flood warnings cannot be confirmed | There were too few to measure how reliable they are |
 | SPI is weak in very dry months | In the dry season tiny amounts of rain can move the index; SPI-1 can be empty for desert sites |
 | Drought covers complete months only | The newest weeks are not included, and the level can be up to two months behind |
 | Long droughts do not raise the level | El Fasher, Nyala, Khartoum, Kassala, and Gulu have SPI-12 below −2, which is only shown as a number |
@@ -90,6 +95,8 @@ The system describes the latest data day. It does not look ahead, and nobody rec
 
 ## Recently fixed
 
+- Flood warnings say whether a second rain source agrees.
+- The flood check uses 245 recorded floods instead of 139.
 - Drought uses CHIRPS v3, which drifts far less than the daily files and matches vegetation better. The earlier source had Gambela at extreme and missed Gulu.
 - Levels are compared with recorded floods, drought emergencies, and vegetation, and the results are published.
 - Vegetation is shown as a second opinion, and SPI-6 and SPI-12 are reported.
