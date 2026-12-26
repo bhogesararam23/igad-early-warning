@@ -1,402 +1,402 @@
 {
-  "generated_on": "2026-12-25",
+  "generated_on": "2026-12-26",
   "climate_source": "open-meteo-era5 or nasa-power, see each site",
   "discharge_source": "open-meteo-glofas",
   "locations": {
     "dj-djibouti": {
       "climate": {
         "source": "open-meteo-era5",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "dj-ali-sabieh": {
       "climate": {
         "source": "open-meteo-era5",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "er-asmara": {
       "climate": {
         "source": "open-meteo-era5",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "er-massawa": {
       "climate": {
         "source": "open-meteo-era5",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "et-addis-ababa": {
       "climate": {
         "source": "open-meteo-era5",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "et-dire-dawa": {
       "climate": {
         "source": "open-meteo-era5",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "et-jijiga": {
       "climate": {
         "source": "open-meteo-era5",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "et-gode": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": {
         "grid_latitude": 5.925003,
         "grid_longitude": 43.52501,
         "river_name": "Shebelle",
-        "records": 10946,
+        "records": 10947,
         "start": "1997-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       }
     },
     "et-semera": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": {
         "grid_latitude": 11.675003,
         "grid_longitude": 41.175003,
         "river_name": "Awash",
-        "records": 10946,
+        "records": 10947,
         "start": "1997-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       }
     },
     "et-gambela": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": {
         "grid_latitude": 8.175003,
         "grid_longitude": 34.625015,
         "river_name": "Baro",
-        "records": 10946,
+        "records": 10947,
         "start": "1997-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       }
     },
     "ke-nairobi": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "ke-garissa": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": {
         "grid_latitude": -0.57499695,
         "grid_longitude": 39.625015,
         "river_name": "Tana",
-        "records": 10946,
+        "records": 10947,
         "start": "1997-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       }
     },
     "ke-lodwar": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": {
         "grid_latitude": 3.1250038,
         "grid_longitude": 35.575012,
         "river_name": "Turkwel",
-        "records": 10946,
+        "records": 10947,
         "start": "1997-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       }
     },
     "ke-mandera": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": {
         "grid_latitude": 3.9750023,
         "grid_longitude": 41.875015,
         "river_name": "Dawa",
-        "records": 10946,
+        "records": 10947,
         "start": "1997-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       }
     },
     "ke-wajir": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "ke-kisumu": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "so-mogadishu": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "so-baidoa": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "so-beledweyne": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": {
         "grid_latitude": 4.5250015,
         "grid_longitude": 45.225006,
         "river_name": "Shebelle",
-        "records": 10946,
+        "records": 10947,
         "start": "1997-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       }
     },
     "so-galkayo": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "so-hargeisa": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "so-kismayo": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": {
         "grid_latitude": -0.2749977,
         "grid_longitude": 42.575012,
         "river_name": "Jubba",
-        "records": 10946,
+        "records": 10947,
         "start": "1997-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       }
     },
     "ss-juba": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": {
         "grid_latitude": 4.875,
         "grid_longitude": 31.575012,
         "river_name": "White Nile",
-        "records": 10946,
+        "records": 10947,
         "start": "1997-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       }
     },
     "ss-malakal": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": {
         "grid_latitude": 9.525002,
         "grid_longitude": 31.575012,
         "river_name": "White Nile",
-        "records": 10946,
+        "records": 10947,
         "start": "1997-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       }
     },
     "ss-wau": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": {
         "grid_latitude": 7.725006,
         "grid_longitude": 27.975006,
         "river_name": "Jur",
-        "records": 10946,
+        "records": 10947,
         "start": "1997-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       }
     },
     "sd-khartoum": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": {
         "grid_latitude": 15.725006,
         "grid_longitude": 32.475006,
         "river_name": "Nile",
-        "records": 10946,
+        "records": 10947,
         "start": "1997-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       }
     },
     "sd-kassala": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": {
         "grid_latitude": 15.425003,
         "grid_longitude": 36.325012,
         "river_name": "Gash",
-        "records": 10946,
+        "records": 10947,
         "start": "1997-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       }
     },
     "sd-el-fasher": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "sd-nyala": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "sd-port-sudan": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "ug-kampala": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "ug-moroto": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "ug-gulu": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     },
     "ug-mbale": {
       "climate": {
         "source": "nasa-power",
-        "records": 12042,
+        "records": 12043,
         "start": "1994-01-01",
-        "end": "2026-12-20"
+        "end": "2026-12-21"
       },
       "discharge": null
     }
