@@ -53,6 +53,17 @@ def test_a_failed_source_is_retried_and_does_not_stop_the_others(calls):
     assert calls[-2:] == ["download_rain_forecast.py", "analyze_climate.py"]
 
 
+def test_a_source_that_hangs_is_stopped_and_not_repeated(monkeypatch, tmp_path):
+    for script in (*refresh.DAILY, "analyze_climate.py"):
+        (tmp_path / script).write_text(f"open(r'{tmp_path / 'ran.txt'}', 'a').write('{script} ')")
+    slow = tmp_path / refresh.DAILY[0]
+    slow.write_text(slow.read_text() + "\nimport time; time.sleep(30)")
+    monkeypatch.setattr(refresh, "SCRIPTS", tmp_path)
+    monkeypatch.setattr(refresh, "TIMEOUT_SECONDS", 2)
+    assert refresh.refresh(TUESDAY) == (1, [refresh.DAILY[0]])
+    assert (tmp_path / "ran.txt").read_text().split() == [*refresh.DAILY, "analyze_climate.py"]
+
+
 def test_nothing_is_publishable_when_the_analysis_fails(calls):
     calls.broken = {"analyze_climate.py": 1}
     assert refresh.refresh(TUESDAY)[0] == 2

@@ -22,23 +22,31 @@ MONTHLY = ("download_monthly_data.py",)
 MONTHLY_WEEKDAY = 0
 TRIES = 2
 PAUSE_SECONDS = 60
+# A normal run takes a minute or two. A script that hangs must not use up the time of the others.
+TIMEOUT_SECONDS = 600
 
 
 def log(message: str) -> None:
     print(message, flush=True)
 
 
-def run(script: str) -> bool:
+def run(script: str) -> bool | None:
+    """Whether the script succeeded, or None when it was stopped for taking too long."""
     log(f"--- {script}")
-    return subprocess.run([sys.executable, str(SCRIPTS / script)], check=False).returncode == 0
+    try:
+        return subprocess.run([sys.executable, str(SCRIPTS / script)], check=False, timeout=TIMEOUT_SECONDS).returncode == 0
+    except subprocess.TimeoutExpired:
+        log(f"{script} was stopped after {TIMEOUT_SECONDS} seconds")
+        return None
 
 
 def download(script: str) -> bool:
     for attempt in range(TRIES):
         if attempt:
             time.sleep(PAUSE_SECONDS)
-        if run(script):
-            return True
+        result = run(script)
+        if result is not False:
+            return bool(result)
     return False
 
 
