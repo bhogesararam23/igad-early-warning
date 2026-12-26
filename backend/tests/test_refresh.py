@@ -12,7 +12,9 @@ from app.models import Alert, Assessment
 from app.services import assessment as service
 from app.services.assessment import explain
 
-SITE = "er-asmara"  # low for both hazards in the current snapshot
+SITE = "er-asmara"
+# The tests must hold for any archive, so they start from fixed levels instead of the real ones.
+CALM = {"drought_level": "low", "flood_level": "low", "overall_level": "low"}
 AS_OF = load_analysis(SITE)["latest"]["as_of"]
 
 
@@ -31,12 +33,12 @@ def archive(monkeypatch):
     def patched(location_id):
         analysis = copy.deepcopy(load_analysis(location_id))
         if location_id == SITE:
-            analysis["latest"].update(changes)
+            analysis["latest"].update({**CALM, **changes})
         return analysis
 
+    monkeypatch.setattr(service, "load_analysis", patched)
     with TestClient(app):
         pass
-    monkeypatch.setattr(service, "load_analysis", patched)
     yield changes
     changes.clear()
     asyncio.run(forget_site())

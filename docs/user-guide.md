@@ -102,4 +102,4 @@ A short explanation of the rules, how well past levels matched real events, and 
 | --- | --- |
 | "Could not load the offline early-warning snapshot" | The API is not running. Start it on port 8000. |
 | Results did not change after rebuilding the data | Restart the API. It reads the files once at startup. |
-| The date looks old | The archive is updated by hand. See [Data](data.md#rebuild-steps). |
+| The date looks old | Your copy holds an older snapshot. Get the newest data as described in [Automatic refresh](data.md#automatic-refresh). |

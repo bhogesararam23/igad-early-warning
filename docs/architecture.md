@@ -4,7 +4,7 @@ The system has four layers, joined by files. Only the maintainer scripts use the
 
 ```mermaid
 flowchart TB
-    subgraph M[Maintainer tools, run by hand]
+    subgraph M[Refresh tools, run daily on GitHub]
         DL[Download scripts] --> RAW[(data/raw)]
         RAW --> AN[analyze_climate.py]
         CAT[(data/catalog)] --> AN
